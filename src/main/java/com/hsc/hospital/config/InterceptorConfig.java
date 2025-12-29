@@ -21,6 +21,12 @@ public class InterceptorConfig implements WebMvcConfigurer {
                 // Swagger相关路径
                 .excludePathPatterns("/swagger-resources/**", "/swagger-ui.html/**", "/v2/api-docs", "/webjars/**");
     }
-
+    // 测试用，放行所有路径
+//    @Override
+//    public void addInterceptors(InterceptorRegistry registry) {
+//        registry.addInterceptor(
+//                        new JwtInterceptor())
+//                .excludePathPatterns("/**");
+//    }
 }
 //设置拦截范围
