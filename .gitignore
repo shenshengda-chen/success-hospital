@@ -21,6 +21,7 @@ target/
 *.ipr
 *.log
 *.jar
+*.tar
 
 ### NetBeans ###
 /nbproject/private/

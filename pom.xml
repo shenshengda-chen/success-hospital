@@ -123,7 +123,7 @@
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
-            <version>1.18.10</version>
+            <version>1.18.20</version>
             <scope>provided</scope>
         </dependency>
 
@@ -153,8 +153,6 @@
             <version>2.9.2</version>
         </dependency>
 
-
-
     </dependencies>
 
     <build>
@@ -176,6 +174,46 @@
                 <filtering>false</filtering>
             </resource>
         </resources>
+
+        <!-- 新增：Spring Boot 打包插件（生成可执行JAR包） -->
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.8.0</version> <!-- 与 Spring Boot 2.2.4.RELEASE 兼容 -->
+                <configuration>
+                    <source>1.8</source> <!-- 保持 Java 8 编译级别 -->
+                    <target>1.8</target> <!-- 保持 Java 8 编译级别 -->
+                    <encoding>UTF-8</encoding> <!-- 统一编码，避免乱码 -->
+                    <!-- 关键：指定 Lombok 注解处理器，解决联动兼容问题 -->
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>1.18.20</version> <!-- 与 Lombok 依赖版本一致 -->
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <!-- 继承自spring-boot-starter-parent，无需手动指定version -->
+                <executions>
+                    <execution>
+                        <goals>
+                            <!-- 启用repackage功能，将普通JAR转为可执行JAR -->
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <!-- 手动指定Spring Boot主类（实际主类全路径） -->
+                <configuration>
+                    <mainClass>com.hsc.hospital.BackendApplication</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
     </build>
 
     <!--阿里云镜像仓库-->

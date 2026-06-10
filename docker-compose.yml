@@ -1,39 +1,44 @@
-version: '3.8'
-
-services:
-  mysql:
-    image: mysql:8.0
-    container_name: hospital-mysql
-    restart: always
-    environment:
-      MYSQL_ROOT_PASSWORD: 123456
-      MYSQL_DATABASE: DB_Hospital
-      MYSQL_INITDB_SKIP_TZINFO: 1
-      TZ: UTC
-    ports:
-      - "3307:3306"
-    volumes:
-      - mysql-data:/var/lib/mysql
-      - ./sql:/docker-entrypoint-initdb.d
-    command:
-      --ssl-mode=DISABLED
-      --allow-public-key-retrieval=true
-      --character-set-server=utf8
-      --collation-server=utf8_general_ci
-
-  # Spring Boot 应用服务（与 mysql: 缩进一致，同一层级）
-  hospital-app:
-    image: hospital-app:1.0
-    container_name: hospital-springboot
-    restart: always
-    ports:
-      - "8091:8091"
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://hospital-mysql:3306/DB_Hospital?characterEncoding=utf8&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: 123456
-    depends_on:
-      - mysql
+networks:
+  hospital-offline-network:
+    driver: bridge
 
 volumes:
-  mysql-data:
+  mysql-offline-data:
+
+services:
+  mysql-service:
+    image: mysql:5.7
+    container_name: hospital-mysql
+    restart: always
+    networks:
+      - hospital-offline-network
+    volumes:
+      - mysql-offline-data:/var/lib/mysql
+    environment:
+      - MYSQL_ROOT_PASSWORD=123456
+      - MYSQL_DATABASE=hospital_db
+      - TZ=Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+      - --default-authentication-plugin=mysql_native_password
+    ports:
+      - "3307:3306"
+
+  hospital-app-service:
+    image: my-local-openjdk:8
+    container_name: hospital-app-offline
+    restart: always
+    networks:
+      - hospital-offline-network
+    volumes:
+      - ./HospitalApi-1.0-SNAPSHOT.jar:/app.jar
+    depends_on:
+      - mysql-service
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-service:3306/hospital_db?useSSL=false&serverTimezone=Asia/Shanghai
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=123456
+    command: ["java", "-jar", "/app.jar"]
+    ports:
+      - "8091:8091"
