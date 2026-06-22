@@ -9,6 +9,7 @@ import com.hsc.hospital.mapper.ArrangeMapper;
 import com.hsc.hospital.mapper.DoctorUserMapper;
 import com.hsc.hospital.mapper.OrderMapper;
 import com.hsc.hospital.mapper.PatientUserMapper;
+import com.hsc.hospital.cache.SlotCacheService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,6 +34,7 @@ public class OrderConcurrentTest {
     @Autowired private DoctorUserMapper doctorMapper;
     @Autowired private PatientUserMapper patientMapper;
     @Autowired private PlatformTransactionManager transactionManager;
+    @Autowired private SlotCacheService slotCacheService;
 
     private static final String AR_ID = "test202412250830";
     private static final Integer D_ID = 9999;
@@ -87,6 +89,7 @@ public class OrderConcurrentTest {
             arrange.setRemainingSlots(INITIAL_SLOTS);
             arrangeMapper.updateById(arrange);
         }
+        slotCacheService.initSlot(AR_ID, INITIAL_SLOTS);
 
         // 清理测试订单（使用Lambda查询）
         List<Orders> testOrders = orderMapper.selectList(new LambdaQueryWrapper<Orders>()
@@ -232,6 +235,7 @@ public class OrderConcurrentTest {
         }
 
         arrangeMapper.deleteById(AR_ID);
+        slotCacheService.deleteSlot(AR_ID);
         doctorMapper.deleteById(D_ID);
     }
 }

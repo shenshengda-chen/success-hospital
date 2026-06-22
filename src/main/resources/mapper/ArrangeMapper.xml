@@ -9,6 +9,8 @@
         <id property="arId" column="ar_id" />
         <result property="arTime" column="ar_time" />
         <result property="dId" column="d_id" />
+        <result property="totalSlots" column="total_slots"/>
+        <result property="remainingSlots" column="remaining_slots"/>
 
         <association property="doctor" javaType="com.hsc.hospital.entity.po.Doctor">
             <result property="dId" column="d_id" />

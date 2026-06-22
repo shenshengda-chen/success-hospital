@@ -5,6 +5,8 @@ import com.hsc.hospital.entity.vo.DoctorListVo;
 import com.hsc.hospital.entity.vo.DoctorPageVo;
 import com.hsc.hospital.entity.vo.user.DoctorUserVo;
 
+import java.util.List;
+
 public interface DoctorUserService {
     /** 医生登录 @param dId 医生id (账号)
      *  @param dPassword 密码 @return 医生用户信息 */
@@ -22,6 +24,10 @@ public interface DoctorUserService {
     Boolean updateDoctor(Doctor doctor);
     /** 通过科室查询医生 @param dSection 科室 @return 医生列表 */
     DoctorListVo findDoctorBySection(String dSection);
+
+    /** 查询所有在职医生所属科室（去重） */
+    List<String> findAllSections();
+
     /** 通过科室查询所有医生信息 - 分页 @param pageNum 分页页码@param pageSize 分页大小
      *  @param dName 医生姓名 @param arrangeDate 排班时间
      *  @param dSection 科室 @return 医生列表 */

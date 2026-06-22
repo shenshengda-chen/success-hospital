@@ -40,6 +40,12 @@
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
 
+        <!--Redis-->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+
         <!--数据库驱动相关-->
         <dependency>
             <groupId>mysql</groupId>
@@ -133,7 +139,7 @@
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
-            <version>1.18.20</version>
+            <version>1.18.34</version>
             <scope>provided</scope>
         </dependency>
 
@@ -200,7 +206,7 @@
                         <path>
                             <groupId>org.projectlombok</groupId>
                             <artifactId>lombok</artifactId>
-                            <version>1.18.20</version> <!-- 与 Lombok 依赖版本一致 -->
+                            <version>1.18.34</version> <!-- 与 Lombok 依赖版本一致 -->
                         </path>
                     </annotationProcessorPaths>
                 </configuration>

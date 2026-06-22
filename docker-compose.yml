@@ -25,6 +25,15 @@ services:
     ports:
       - "3307:3306"
 
+  redis-service:
+    image: redis:7-alpine
+    container_name: hospital-redis
+    restart: always
+    networks:
+      - hospital-offline-network
+    ports:
+      - "6379:6379"
+
   hospital-app-service:
     image: my-local-openjdk:8
     container_name: hospital-app-offline
@@ -35,10 +44,14 @@ services:
       - ./HospitalApi-1.0-SNAPSHOT.jar:/app.jar
     depends_on:
       - mysql-service
+      - redis-service
     environment:
+      - SPRING_PROFILES_ACTIVE=docker
       - SPRING_DATASOURCE_URL=jdbc:mysql://mysql-service:3306/hospital_db?useSSL=false&serverTimezone=Asia/Shanghai
       - SPRING_DATASOURCE_USERNAME=root
       - SPRING_DATASOURCE_PASSWORD=123456
+      - SPRING_REDIS_HOST=redis-service
+      - SPRING_REDIS_PORT=6379
     command: ["java", "-jar", "/app.jar"]
     ports:
       - "8091:8091"

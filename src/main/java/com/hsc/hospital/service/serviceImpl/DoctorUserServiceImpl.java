@@ -18,9 +18,15 @@ import com.hsc.hospital.utils.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.BooleanUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.DigestUtils;
+
+import com.hsc.hospital.cache.CacheEvictService;
+import com.hsc.hospital.cache.CacheKeyConstants;
+import com.hsc.hospital.cache.CacheTtlConstants;
+import com.hsc.hospital.cache.HospitalCacheService;
 
 import java.util.List;
 import java.util.Map;
@@ -33,6 +39,10 @@ public class DoctorUserServiceImpl extends ServiceImpl<DoctorUserMapper, Doctor>
     private final DoctorUserMapper doctorUserMapper;
 
     private final ArrangeMapper arrangeMapper;
+
+    private final HospitalCacheService hospitalCacheService;
+
+    private final CacheEvictService cacheEvictService;
     @Override
     public DoctorUserVo login(Integer dId, String dPassword) {
         //通过医生id（账号）查询医生
@@ -96,37 +106,68 @@ public class DoctorUserServiceImpl extends ServiceImpl<DoctorUserMapper, Doctor>
         doctor.setDStar(0.00);
         doctor.setDPeople(0);
         //保存
-        return this.save(doctor);
+        boolean saved = this.save(doctor);
+        if (saved) {
+            cacheEvictService.evictDoctorRelated(null, doctor.getDSection());
+        }
+        return saved;
     }
     @Override
     public Boolean deleteDoctor(int dId) {
+        Doctor existing = this.getById(dId);
         //更新为不在职状态
         Doctor doctor = new Doctor();
         doctor.setDId(dId);
         doctor.setDState(0);
-        return this.updateById(doctor);
+        boolean updated = this.updateById(doctor);
+        if (updated && existing != null) {
+            cacheEvictService.evictDoctorRelated(existing.getDSection(), existing.getDSection());
+        }
+        return updated;
     }
     @Override
     public Boolean updateDoctor(Doctor doctor) {
-        //更新
-        return this.updateById(doctor);
+        Doctor existing = this.getById(doctor.getDId());
+        boolean updated = this.updateById(doctor);
+        if (updated) {
+            String oldSection = existing == null ? null : existing.getDSection();
+            String newSection = StringUtils.isNotBlank(doctor.getDSection())
+                    ? doctor.getDSection()
+                    : oldSection;
+            cacheEvictService.evictDoctorRelated(oldSection, newSection);
+        }
+        return updated;
     }
+
+    @Override
+    public List<String> findAllSections() {
+        return hospitalCacheService.getOrLoadList(
+                CacheKeyConstants.sectionList(),
+                String.class,
+                doctorUserMapper::selectDistinctSections,
+                CacheTtlConstants.SECTION_LIST
+        );
+    }
+
      // @param dSection 科室 @return 医生列表
     @Override
     public DoctorListVo findDoctorBySection(String dSection) {
-        //查询医生
+        return hospitalCacheService.getOrLoad(
+                CacheKeyConstants.doctorBySection(dSection),
+                DoctorListVo.class,
+                () -> loadDoctorBySection(dSection),
+                CacheTtlConstants.DOCTOR_SECTION
+        );
+    }
+
+    private DoctorListVo loadDoctorBySection(String dSection) {
         List<Doctor> doctors = lambdaQuery()
-                //科室
                 .eq(Doctor::getDSection, dSection)
-                //在职状态
                 .eq(Doctor::getDState, 1)
                 .list();
-        //组装数据
         DoctorListVo doctorListVo = new DoctorListVo();
         doctorListVo.setDoctors(doctors);
-
         return doctorListVo;
-
     }
 
     /**
@@ -184,7 +225,12 @@ public class DoctorUserServiceImpl extends ServiceImpl<DoctorUserMapper, Doctor>
         return pageVo;
     }
     public Boolean updateStar(Integer dId, Double dStar) {
-        return doctorUserMapper.updateStar(dId, dStar);
+        Doctor doctor = this.getById(dId);
+        Boolean updated = doctorUserMapper.updateStar(dId, dStar);
+        if (BooleanUtils.isTrue(updated) && doctor != null) {
+            cacheEvictService.evictDoctorBySection(doctor.getDSection());
+        }
+        return updated;
     }
     private String generateToken(Doctor doctor) {
         Map<String, String> doctorMap = Maps.newHashMap();

@@ -15,4 +15,13 @@
         set d_password = #{dPassword}
         where d_id = #{dId}
     </update>
+
+    <select id="selectDistinctSections" resultType="java.lang.String">
+        select distinct d_section
+        from doctor_user
+        where d_state = 1
+          and d_section is not null
+          and d_section != ''
+        order by d_section
+    </select>
 </mapper>

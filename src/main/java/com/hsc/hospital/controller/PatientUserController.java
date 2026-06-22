@@ -67,6 +67,14 @@ public class PatientUserController {
     }
 
     /**
+     * 查询全部科室列表
+     */
+    @RequestMapping("findAllSections")
+    public R<List<String>> findAllSections() {
+        return R.ok(doctorUserService.findAllSections());
+    }
+
+    /**
      * 添加挂号单
      *
      * @param order 挂号单信息

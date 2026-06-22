@@ -2,18 +2,45 @@ package com.hsc.hospital.service.serviceImpl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.hsc.hospital.cache.CacheEvictService;
+import com.hsc.hospital.cache.CacheKeyConstants;
+import com.hsc.hospital.cache.CacheTtlConstants;
+import com.hsc.hospital.cache.HospitalCacheService;
 import com.hsc.hospital.entity.po.Announcement;
 import com.hsc.hospital.mapper.AnnouncementMapper;
 import com.hsc.hospital.service.AnnouncementService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
 import java.util.Date;
 import java.util.List;
 
 @Service
+@RequiredArgsConstructor
 public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Announcement> implements AnnouncementService {
+
+    private final HospitalCacheService hospitalCacheService;
+    private final CacheEvictService cacheEvictService;
 
     @Override
     public List<Announcement> getAnnouncementList(String targetType) {
+        String cacheTargetType = resolveCacheTargetType(targetType);
+        return hospitalCacheService.getOrLoadList(
+                CacheKeyConstants.noticeList(cacheTargetType),
+                Announcement.class,
+                () -> loadAnnouncementList(targetType),
+                CacheTtlConstants.NOTICE_LIST
+        );
+    }
+
+    private String resolveCacheTargetType(String targetType) {
+        if ("doctor".equals(targetType) || "patient".equals(targetType)) {
+            return targetType;
+        }
+        return "all";
+    }
+
+    private List<Announcement> loadAnnouncementList(String targetType) {
         QueryWrapper<Announcement> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("status", 1);
 
@@ -31,7 +58,11 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
     public boolean addAnnouncement(Announcement announcement) {
         announcement.setPublishTime(new Date());
         announcement.setStatus(1);
-        return this.save(announcement);
+        boolean saved = this.save(announcement);
+        if (saved) {
+            cacheEvictService.evictAllNoticeLists();
+        }
+        return saved;
     }
 
     @Override
@@ -39,6 +70,10 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
         Announcement announcement = new Announcement();
         announcement.setId(id);
         announcement.setStatus(0);
-        return this.updateById(announcement);
+        boolean deleted = this.updateById(announcement);
+        if (deleted) {
+            cacheEvictService.evictAllNoticeLists();
+        }
+        return deleted;
     }
 }
