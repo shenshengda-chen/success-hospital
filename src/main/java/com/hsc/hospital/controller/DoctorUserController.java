@@ -9,6 +9,8 @@ import com.hsc.hospital.service.OrderService;
 import com.hsc.hospital.service.PatientUserService;
 import com.hsc.hospital.common.R;
 import com.hsc.hospital.service.DoctorUserService;
+import com.hsc.hospital.aspect.annotation.RateLimit;
+import com.hsc.hospital.aspect.annotation.RateLimitIdSource;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.ibatis.annotations.Param;
@@ -40,6 +42,8 @@ public class DoctorUserController {
      * @param dPassword 密码
      * @return 医生用户信息
      */
+    @RateLimit(qps = 10, idSource = RateLimitIdSource.REQUEST_PARAM, idKey = "dId",
+            message = "登录尝试过于频繁，请稍后再试")
     @RequestMapping(value = "login", method = RequestMethod.POST)
     public R<DoctorUserVo> login(
             @RequestParam(value = "dId") Integer dId,

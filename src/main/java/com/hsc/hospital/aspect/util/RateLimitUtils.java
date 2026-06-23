@@ -5,23 +5,22 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * 令牌桶算法实现限流
+ * 令牌桶限流工具：每个 bucketKey（通常为 接口 + 用户 ID）维护独立桶。
  */
 public class RateLimitUtils {
-    // 存储每个接口的令牌桶信息：key=接口名，value=令牌桶
+    // key = 接口 + 用户标识，value = 令牌桶
     private static final ConcurrentHashMap<String, TokenBucket> TOKEN_BUCKET_MAP = new ConcurrentHashMap<>();
 
     /**
      * 尝试获取令牌
-     * @param methodKey 方法唯一标识（类名+方法名）
+     * @param bucketKey 桶唯一标识（接口 + 用户 ID）
      * @param qps 每秒生成令牌数
      * @return 是否获取成功
      */
-    public static boolean tryAcquire(String methodKey, int qps) {
+    public static boolean tryAcquire(String bucketKey, int qps) {
         // 防止qps为0或负数，此处qps会被修改，所以要声明为final变量供Lambda使用
         final int finalQps = Math.max(qps, 1);
-        // 获取/创建令牌桶（Lambda中引用finalQps）
-        TokenBucket tokenBucket = TOKEN_BUCKET_MAP.computeIfAbsent(methodKey, k -> new TokenBucket(finalQps));
+        TokenBucket tokenBucket = TOKEN_BUCKET_MAP.computeIfAbsent(bucketKey, k -> new TokenBucket(finalQps));
         return tokenBucket.tryAcquire();
     }
 

@@ -10,6 +10,8 @@ import com.hsc.hospital.service.AdminUserService;
 import com.hsc.hospital.service.OrderService;
 import com.hsc.hospital.service.PatientUserService;
 import com.hsc.hospital.service.DoctorUserService;
+import com.hsc.hospital.aspect.annotation.RateLimit;
+import com.hsc.hospital.aspect.annotation.RateLimitIdSource;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -38,6 +40,8 @@ public class AdminUserController {
      * @param aPassword 管理员密码
      * @return 返回管理员登录信息
      */
+    @RateLimit(qps = 10, idSource = RateLimitIdSource.REQUEST_PARAM, idKey = "aId",
+            message = "登录尝试过于频繁，请稍后再试")
     @PostMapping("/login")
     public R<AdminUserVo> login(@RequestParam("aId") int aId, @RequestParam("aPassword") String aPassword) {
         //登录管理员

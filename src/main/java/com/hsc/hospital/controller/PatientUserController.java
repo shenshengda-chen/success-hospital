@@ -9,6 +9,8 @@ import com.hsc.hospital.service.PatientUserService;
 import com.hsc.hospital.utils.PdfUtil;
 import com.hsc.hospital.common.R;
 import com.hsc.hospital.service.DoctorUserService;
+import com.hsc.hospital.aspect.annotation.RateLimit;
+import com.hsc.hospital.aspect.annotation.RateLimitIdSource;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -40,6 +42,8 @@ public class PatientUserController {
      * @param pPassword 密码
      * @return 病患信息
      */
+    @RateLimit(qps = 10, idSource = RateLimitIdSource.REQUEST_PARAM, idKey = "pId",
+            message = "登录尝试过于频繁，请稍后再试")
     @RequestMapping(value = "login", method = RequestMethod.POST)
     public R<PatientUserVo> login(
             @RequestParam(value = "pId") Integer pId,
@@ -81,6 +85,8 @@ public class PatientUserController {
      * @param arId  排班id
      * @return 结果
      */
+    @RateLimit(qps = 30, idSource = RateLimitIdSource.JWT, idKey = "pId",
+            message = "挂号请求过于频繁，请稍后再试")
     @RequestMapping("addOrder")
     public R<Boolean> addOrder(Orders order, String arId) {
         orderService.addOrder(order, arId);
@@ -104,6 +110,8 @@ public class PatientUserController {
      * @param patient 病患信息
      * @return 结果
      */
+    @RateLimit(qps = 5, idSource = RateLimitIdSource.METHOD_ARG, idKey = "pId",
+            message = "注册请求过于频繁，请稍后再试")
     @RequestMapping("addPatient")
     public R<Boolean> addPatient(Patient patient) {
         if (BooleanUtils.isTrue(patientUserService.addPatient(patient))) {

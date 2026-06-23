@@ -8,6 +8,7 @@ public enum ErrorCode {
     // 通用 10xxx
     BAD_REQUEST(10001, "请求参数错误"),
     NOT_FOUND(10002, "资源不存在"),
+    RATE_LIMITED(10003, "接口调用过于频繁，请稍后再试"),
 
     // 挂号 / 排班 20xxx
     ARRANGE_NOT_FOUND(20001, "排班信息不存在"),
