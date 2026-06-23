@@ -1,4 +1,6 @@
 package com.hsc.hospital.common;
+
+import com.hsc.hospital.common.exception.ErrorCode;
 import lombok.Data;
 //统一返回结果类
 @Data
@@ -25,5 +27,13 @@ public class R<T> {
     }
     public static R error(String msg) {
         return new R(400, msg, Boolean.FALSE);
+    }
+
+    public static R<?> fail(int status, String msg) {
+        return new R<>(status, msg, Boolean.FALSE);
+    }
+
+    public static R<?> fail(ErrorCode errorCode) {
+        return new R<>(errorCode.getCode(), errorCode.getMessage(), Boolean.FALSE);
     }
 }

@@ -134,61 +134,41 @@ public class DoctorUserController {
     // DoctorController.java 的 updatePassword 方法
     @PostMapping("/updatePassword")
     public R updatePassword(@RequestBody Map<String, String> request) {
-        try {
-            // 获取请求参数
-            Integer dId = Integer.valueOf(request.get("dId"));
-            String oldPassword = request.get("oldPassword");
-            String newPassword = request.get("newPassword");
+        Integer dId = Integer.valueOf(request.get("dId"));
+        String oldPassword = request.get("oldPassword");
+        String newPassword = request.get("newPassword");
 
-            log.info("医生密码更新请求，医生ID：{}", dId);
+        log.info("医生密码更新请求，医生ID：{}", dId);
 
-            // 验证新密码不为空
-            if (StringUtils.isBlank(newPassword)) {
-                return R.error("新密码不能为空");
-            }
-
-            // 验证新密码长度
-            if (newPassword.length() < 6) {
-                return R.error("新密码长度不能少于6位");
-            }
-
-            // 查询医生信息
-            Doctor doctor = doctorUserService.findDoctor(dId);
-            if (doctor == null) {
-                log.warn("医生不存在，ID：{}", dId);
-                return R.error("医生不存在");
-            }
-
-            // 验证旧密码
-            String oldPasswordMd5 = DigestUtils.md5DigestAsHex(oldPassword.getBytes());
-            if (!doctor.getDPassword().equals(oldPasswordMd5)) {
-                log.warn("旧密码验证失败，医生ID：{}", dId);
-                return R.error("旧密码错误");
-            }
-
-            // 加密新密码
-            String newPasswordMd5 = DigestUtils.md5DigestAsHex(newPassword.getBytes());
-
-            // 更新密码
-            boolean result = doctorUserService.updatePassword(dId, newPasswordMd5);
-            log.info("旧密码MD5: {}", oldPasswordMd5);
-            log.info("数据库密码MD5: {}", doctor.getDPassword());
-            log.info("新密码MD5: {}", newPasswordMd5);
-
-            if (result) {
-                log.info("密码更新成功，医生ID：{}", dId);
-                return R.ok("密码更新成功");
-            } else {
-                log.error("密码更新失败，医生ID：{}", dId);
-                return R.error("密码更新失败，可能是医生ID不存在");
-            }
-        } catch (NumberFormatException e) {
-            log.error("医生ID格式错误", e);
-            return R.error("医生ID格式错误");
-        } catch (Exception e) {
-            log.error("密码更新异常", e);
-            return R.error("系统异常");
+        if (StringUtils.isBlank(newPassword)) {
+            return R.error("新密码不能为空");
         }
+
+        if (newPassword.length() < 6) {
+            return R.error("新密码长度不能少于6位");
+        }
+
+        Doctor doctor = doctorUserService.findDoctor(dId);
+        if (doctor == null) {
+            log.warn("医生不存在，ID：{}", dId);
+            return R.error("医生不存在");
+        }
+
+        String oldPasswordMd5 = DigestUtils.md5DigestAsHex(oldPassword.getBytes());
+        if (!doctor.getDPassword().equals(oldPasswordMd5)) {
+            log.warn("旧密码验证失败，医生ID：{}", dId);
+            return R.error("旧密码错误");
+        }
+
+        String newPasswordMd5 = DigestUtils.md5DigestAsHex(newPassword.getBytes());
+        boolean result = doctorUserService.updatePassword(dId, newPasswordMd5);
+
+        if (result) {
+            log.info("密码更新成功，医生ID：{}", dId);
+            return R.ok("密码更新成功");
+        }
+        log.error("密码更新失败，医生ID：{}", dId);
+        return R.error("密码更新失败，可能是医生ID不存在");
     }
 
 

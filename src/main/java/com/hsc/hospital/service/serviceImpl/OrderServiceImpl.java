@@ -11,6 +11,10 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.hsc.hospital.cache.CacheEvictService;
 import com.hsc.hospital.cache.SlotCacheService;
+import com.hsc.hospital.common.exception.ArrangeNotFoundException;
+import com.hsc.hospital.common.exception.DuplicateOrderException;
+import com.hsc.hospital.common.exception.OrderSaveException;
+import com.hsc.hospital.common.exception.SlotExhaustedException;
 import com.hsc.hospital.entity.po.Arrange;
 import com.hsc.hospital.entity.po.Doctor;
 import com.hsc.hospital.entity.po.Orders;
@@ -64,10 +68,10 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Orders> implement
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Boolean addOrder(Orders order, String arId) {
+    public void addOrder(Orders order, String arId) {
         int slotResult = slotCacheService.tryDecrSlot(arId);
         if (slotResult == 0) {
-            return Boolean.FALSE;
+            throw new SlotExhaustedException();
         }
 
         Arrange arrange = arrangeMapper.selectArrangeForUpdate(arId);
@@ -75,23 +79,23 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Orders> implement
             if (slotResult == 1) {
                 slotCacheService.incrSlot(arId);
             }
-            throw new RuntimeException("排班信息不存在");
+            throw new ArrangeNotFoundException();
         }
 
         if (slotResult == -1) {
             if (arrange.getRemainingSlots() <= 0) {
-                return Boolean.FALSE;
+                throw new SlotExhaustedException();
             }
             slotCacheService.initSlot(arId, arrange.getRemainingSlots());
             slotResult = slotCacheService.tryDecrSlot(arId);
             if (slotResult != 1) {
-                return Boolean.FALSE;
+                throw new SlotExhaustedException();
             }
         }
 
         if (arrange.getRemainingSlots() <= 0) {
             slotCacheService.incrSlot(arId);
-            return Boolean.FALSE;
+            throw new SlotExhaustedException();
         }
 
         String oStart = order.getOStart().substring(0, 22);
@@ -103,13 +107,13 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Orders> implement
 
         if (CollUtil.isNotEmpty(existOrders)) {
             slotCacheService.incrSlot(arId);
-            return Boolean.FALSE;
+            throw new DuplicateOrderException();
         }
 
         int updateCount = arrangeMapper.decreaseRemainingSlots(arId);
         if (updateCount == 0) {
             slotCacheService.incrSlot(arId);
-            return Boolean.FALSE;
+            throw new SlotExhaustedException();
         }
 
         order.setOId(RandomUtil.randomInt(1000, 9999));
@@ -121,11 +125,10 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Orders> implement
         if (!saveResult) {
             arrangeMapper.increaseRemainingSlots(arId);
             slotCacheService.incrSlot(arId);
-            throw new RuntimeException("挂号单保存失败");
+            throw new OrderSaveException();
         }
 
         evictArrangeCache(arrange);
-        return Boolean.TRUE;
     }
 
     private void evictArrangeCache(Arrange arrange) {

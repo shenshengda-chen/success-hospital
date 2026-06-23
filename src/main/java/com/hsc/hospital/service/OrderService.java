@@ -9,7 +9,7 @@ import java.util.List;
 public interface OrderService {
     OrdersPageVo findOrdersPages(Integer pageNum, Integer pageSize, String query);
     Boolean deleteOrder(Integer oId);
-    Boolean addOrder(Orders order, String arId);
+    void addOrder(Orders order, String arId);
     //根据病患id查询挂号
     List<Orders> findOrderByPid(Integer pId);
     //根据挂号单id查询挂号
