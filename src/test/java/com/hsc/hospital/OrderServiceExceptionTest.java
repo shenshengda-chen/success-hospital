@@ -6,6 +6,8 @@ import com.hsc.hospital.common.exception.ArrangeNotFoundException;
 import com.hsc.hospital.common.exception.DuplicateOrderException;
 import com.hsc.hospital.common.exception.OrderSaveException;
 import com.hsc.hospital.common.exception.SlotExhaustedException;
+import com.hsc.hospital.entity.convert.OrderConvert;
+import com.hsc.hospital.entity.dto.request.AddOrderRequest;
 import com.hsc.hospital.entity.po.Arrange;
 import com.hsc.hospital.entity.po.Orders;
 import com.hsc.hospital.mapper.ArrangeMapper;
@@ -44,6 +46,8 @@ class OrderServiceExceptionTest {
     private SlotCacheService slotCacheService;
     @Mock
     private CacheEvictService cacheEvictService;
+    @Mock
+    private OrderConvert orderConvert;
 
     @InjectMocks
     private OrderServiceImpl orderService;
@@ -51,17 +55,22 @@ class OrderServiceExceptionTest {
     @BeforeEach
     void setUp() {
         ReflectionTestUtils.setField(orderService, "baseMapper", orderMapper);
+        when(orderConvert.toPo(any(AddOrderRequest.class))).thenAnswer(invocation -> {
+            AddOrderRequest request = invocation.getArgument(0);
+            Orders order = new Orders();
+            order.setPId(request.getPId());
+            order.setDId(request.getDId() == null ? 0 : request.getDId());
+            order.setOStart(request.getOStart());
+            order.setORecord(request.getORecord());
+            return order;
+        });
     }
 
     @Test
     void addOrder_throwsSlotExhaustedWhenRedisReturnsZero() {
         when(slotCacheService.tryDecrSlot("ar1")).thenReturn(0);
 
-        Orders order = new Orders();
-        order.setPId(1);
-        order.setOStart(O_START);
-
-        assertThrows(SlotExhaustedException.class, () -> orderService.addOrder(order, "ar1"));
+        assertThrows(SlotExhaustedException.class, () -> orderService.addOrder(buildRequest(), "ar1"));
         verify(arrangeMapper, never()).selectArrangeForUpdate(anyString());
     }
 
@@ -70,11 +79,7 @@ class OrderServiceExceptionTest {
         when(slotCacheService.tryDecrSlot("ar1")).thenReturn(1);
         when(arrangeMapper.selectArrangeForUpdate("ar1")).thenReturn(null);
 
-        Orders order = new Orders();
-        order.setPId(1);
-        order.setOStart(O_START);
-
-        assertThrows(ArrangeNotFoundException.class, () -> orderService.addOrder(order, "ar1"));
+        assertThrows(ArrangeNotFoundException.class, () -> orderService.addOrder(buildRequest(), "ar1"));
         verify(slotCacheService).incrSlot("ar1");
     }
 
@@ -90,11 +95,7 @@ class OrderServiceExceptionTest {
         when(arrangeMapper.selectArrangeForUpdate("ar1")).thenReturn(arrange);
         when(orderMapper.selectList(any())).thenReturn(Collections.singletonList(new Orders()));
 
-        Orders order = new Orders();
-        order.setPId(1);
-        order.setOStart(O_START);
-
-        assertThrows(DuplicateOrderException.class, () -> orderService.addOrder(order, "ar1"));
+        assertThrows(DuplicateOrderException.class, () -> orderService.addOrder(buildRequest(), "ar1"));
         verify(slotCacheService).incrSlot("ar1");
         verify(arrangeMapper, never()).decreaseRemainingSlots(anyString());
     }
@@ -113,12 +114,15 @@ class OrderServiceExceptionTest {
         when(arrangeMapper.decreaseRemainingSlots("ar1")).thenReturn(1);
         when(orderMapper.insert(any(Orders.class))).thenReturn(0);
 
-        Orders order = new Orders();
-        order.setPId(1);
-        order.setOStart(O_START);
-
-        assertThrows(OrderSaveException.class, () -> orderService.addOrder(order, "ar1"));
+        assertThrows(OrderSaveException.class, () -> orderService.addOrder(buildRequest(), "ar1"));
         verify(arrangeMapper).increaseRemainingSlots("ar1");
         verify(slotCacheService).incrSlot("ar1");
+    }
+
+    private AddOrderRequest buildRequest() {
+        AddOrderRequest request = new AddOrderRequest();
+        request.setPId(1);
+        request.setOStart(O_START);
+        return request;
     }
 }

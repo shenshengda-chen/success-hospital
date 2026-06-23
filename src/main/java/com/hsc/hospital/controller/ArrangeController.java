@@ -1,6 +1,7 @@
 package com.hsc.hospital.controller;
 
-import com.hsc.hospital.entity.po.Arrange;
+import com.hsc.hospital.entity.dto.request.AddArrangeRequest;
+import com.hsc.hospital.entity.vo.ArrangeVo;
 import com.hsc.hospital.service.ArrangeService;
 import com.hsc.hospital.common.R;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +29,7 @@ public class ArrangeController {
      * @return 排班信息
      */
     @RequestMapping("findByTime")
-    public R<List<Arrange>> findArrange(
+    public R<List<ArrangeVo>> findArrange(
             @RequestParam(value = "arTime") String arTime,
             @RequestParam(value = "dSection") String dSection
     ) {
@@ -38,12 +39,12 @@ public class ArrangeController {
     /**
      * 添加排班
      *
-     * @param arrange 排班信息
+     * @param request 排班信息
      * @return 结果
      */
     @RequestMapping("addArrange")
-    public R<Boolean> addArrange(Arrange arrange) {
-        if (BooleanUtils.isTrue(arrangeService.addArrange(arrange))) {
+    public R<Boolean> addArrange(AddArrangeRequest request) {
+        if (BooleanUtils.isTrue(arrangeService.addArrange(request))) {
             return R.ok("添加排班成功");
         }
 

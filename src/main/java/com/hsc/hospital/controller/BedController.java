@@ -2,12 +2,10 @@ package com.hsc.hospital.controller;
 
 import cn.hutool.core.date.DateUtil;
 import com.hsc.hospital.common.R;
-import com.hsc.hospital.common.R;
-import com.hsc.hospital.entity.po.Bed;
-import com.hsc.hospital.entity.po.Bed;
+import com.hsc.hospital.entity.dto.request.AddBedRequest;
+import com.hsc.hospital.entity.dto.request.UpdateBedRequest;
 import com.hsc.hospital.entity.vo.BedPageVo;
-import com.hsc.hospital.entity.vo.BedPageVo;
-import com.hsc.hospital.service.BedService;
+import com.hsc.hospital.entity.vo.BedVo;
 import com.hsc.hospital.service.BedService;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.BooleanUtils;
@@ -31,7 +29,7 @@ public class BedController {
      * @return 床位
      */
     @RequestMapping("findNullBed")
-    public R<List<Bed>> findEmptyBed() {
+    public R<List<BedVo>> findEmptyBed() {
         return R.ok(bedService.findEmptyBed());
     }
 
@@ -43,7 +41,7 @@ public class BedController {
      * @return 床位
      */
     @RequestMapping("findBedByPid")
-    public R<Bed> findBedByPid(@RequestParam(value = "pId") int pId) {
+    public R<List<BedVo>> findBedByPid(@RequestParam(value = "pId") int pId) {
         return R.ok(bedService.findBedByPid(pId));
     }
 
@@ -72,19 +70,19 @@ public class BedController {
      * @return 床位信息
      */
     @RequestMapping("findBed")
-    public R<Bed> findBed(Integer bId) {
+    public R<BedVo> findBed(Integer bId) {
         return R.ok(bedService.findBed(bId));
     }
 
     /**
      * 添加床位
      *
-     * @param bed 床位信息
+     * @param request 床位信息
      * @return 结果
      */
     @RequestMapping("addBed")
-    public R<Boolean> addBed(Bed bed) {
-        if (BooleanUtils.isTrue(bedService.addBed(bed))) {
+    public R<Boolean> addBed(AddBedRequest request) {
+        if (BooleanUtils.isTrue(bedService.addBed(request))) {
             return R.ok("增加床位成功");
         }
 
@@ -93,12 +91,12 @@ public class BedController {
     /**
      * 更新床位
      *
-     * @param bed 床位信息
+     * @param request 床位信息
      * @return 结果
      */
     @RequestMapping("updateBed")
-    public R<Boolean> updateBed(Bed bed) {
-        if (BooleanUtils.isTrue(bedService.updateBed(bed))) {
+    public R<Boolean> updateBed(UpdateBedRequest request) {
+        if (BooleanUtils.isTrue(bedService.updateBed(request))) {
             return R.ok("增加床位成功");
         }
 

@@ -3,7 +3,7 @@ package com.hsc.hospital;
 import com.hsc.hospital.aspect.annotation.RateLimit;
 import com.hsc.hospital.aspect.annotation.RateLimitIdSource;
 import com.hsc.hospital.aspect.util.RateLimitKeyResolver;
-import com.hsc.hospital.entity.po.Patient;
+import com.hsc.hospital.entity.dto.request.AddPatientRequest;
 import com.hsc.hospital.utils.JwtUtil;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.reflect.MethodSignature;
@@ -75,9 +75,9 @@ class RateLimitKeyResolverTest {
 
     @Test
     void resolveBucketKey_fromMethodArg() throws NoSuchMethodException {
-        Patient patient = new Patient();
-        patient.setPId(300);
-        when(joinPoint.getArgs()).thenReturn(new Object[]{patient});
+        AddPatientRequest request = new AddPatientRequest();
+        request.setPId(300);
+        when(joinPoint.getArgs()).thenReturn(new Object[]{request});
 
         RateLimit rateLimit = addPatientMethod().getAnnotation(RateLimit.class);
         String bucketKey = resolver.resolveBucketKey(joinPoint, rateLimit);
@@ -106,7 +106,7 @@ class RateLimitKeyResolverTest {
     }
 
     @RateLimit(qps = 5, idSource = RateLimitIdSource.METHOD_ARG, idKey = "pId")
-    private void addPatientStub(Patient patient) {
+    private void addPatientStub(AddPatientRequest request) {
     }
 
     private Method loginMethod() throws NoSuchMethodException {
@@ -118,6 +118,6 @@ class RateLimitKeyResolverTest {
     }
 
     private Method addPatientMethod() throws NoSuchMethodException {
-        return RateLimitKeyResolverTest.class.getDeclaredMethod("addPatientStub", Patient.class);
+        return RateLimitKeyResolverTest.class.getDeclaredMethod("addPatientStub", AddPatientRequest.class);
     }
 }

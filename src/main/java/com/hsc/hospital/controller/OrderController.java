@@ -1,7 +1,7 @@
 package com.hsc.hospital.controller;
 
 import cn.hutool.core.date.DateUtil;
-import com.hsc.hospital.entity.po.Orders;
+import com.hsc.hospital.entity.dto.request.UpdateOrderRequest;
 import com.hsc.hospital.entity.vo.OrderArrangeVo;
 import com.hsc.hospital.entity.vo.OrdersPageVo;
 import com.hsc.hospital.service.OrderService;
@@ -24,12 +24,12 @@ public class OrderController {
     /**
      * 更新挂号单
      *
-     * @param orders 挂号单信息
+     * @param request 挂号单信息
      * @return 结果
      */
     @PostMapping("updateOrder")
-    public R<Boolean> updateOrder(@RequestBody Orders orders) {
-        if (BooleanUtils.isTrue(orderService.updateOrder(orders))) {
+    public R<Boolean> updateOrder(@RequestBody UpdateOrderRequest request) {
+        if (BooleanUtils.isTrue(orderService.updateOrder(request))) {
             return R.ok("更新挂号成功");
         }
 
@@ -123,12 +123,12 @@ public class OrderController {
     /**
      * 增加诊断及医生意见
      *
-     * @param order 挂号单信息
+     * @param request 挂号单信息
      * @return 结果
      */
     @PostMapping("updateOrderByAdd")
-    public R<Boolean> updateOrderByAdd(@RequestBody Orders order) {
-        if (orderService.updateOrderByAdd(order)) {
+    public R<Boolean> updateOrderByAdd(@RequestBody UpdateOrderRequest request) {
+        if (orderService.updateOrderByAdd(request)) {
             return R.ok("增加诊断及医生意见成功");
         }
 

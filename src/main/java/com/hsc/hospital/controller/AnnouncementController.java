@@ -1,14 +1,11 @@
 package com.hsc.hospital.controller;
 
 import com.hsc.hospital.common.R;
-import com.hsc.hospital.entity.po.Announcement;
+import com.hsc.hospital.entity.dto.request.AddAnnouncementRequest;
+import com.hsc.hospital.entity.vo.AnnouncementListVo;
 import com.hsc.hospital.service.AnnouncementService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/announcement")
@@ -18,16 +15,14 @@ public class AnnouncementController {
     private AnnouncementService announcementService;
 
     @GetMapping("/list")
-    public R getAnnouncementList(@RequestParam(required = false) String targetType) {
-        List<Announcement> announcementList = announcementService.getAnnouncementList(targetType);
-        Map<String, Object> result = new HashMap<>();
-        result.put("announcementList", announcementList);
+    public R<AnnouncementListVo> getAnnouncementList(@RequestParam(required = false) String targetType) {
+        AnnouncementListVo result = announcementService.getAnnouncementList(targetType);
         return R.ok("获取公告列表成功", result);
     }
 
     @PostMapping("/add")
-    public R addAnnouncement(@RequestBody Announcement announcement) {
-        boolean result = announcementService.addAnnouncement(announcement);
+    public R addAnnouncement(@RequestBody AddAnnouncementRequest request) {
+        boolean result = announcementService.addAnnouncement(request);
         if (result) {
             return R.ok("公告发布成功");
         }

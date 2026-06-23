@@ -1,6 +1,8 @@
 package com.hsc.hospital.controller;
 
-import com.hsc.hospital.entity.po.Checks;
+import com.hsc.hospital.entity.dto.request.AddCheckRequest;
+import com.hsc.hospital.entity.dto.request.UpdateCheckRequest;
+import com.hsc.hospital.entity.vo.CheckVo;
 import com.hsc.hospital.entity.vo.ChecksPageVo;
 import com.hsc.hospital.service.CheckService;
 import com.hsc.hospital.common.R;
@@ -44,19 +46,19 @@ public class CheckController {
      * @return 检查项目
      */
     @RequestMapping("findCheck")
-    public R<Checks> findCheck(Integer chId) {
+    public R<CheckVo> findCheck(Integer chId) {
         return R.ok(checkService.findCheck(chId));
     }
 
     /**
      * 添加检查项目
      *
-     * @param checks 检查项目
+     * @param request 检查项目
      * @return 结果
      */
     @RequestMapping("addCheck")
-    public R<Boolean> addCheck(Checks checks) {
-        if (BooleanUtils.isTrue(checkService.addCheck(checks))) {
+    public R<Boolean> addCheck(AddCheckRequest request) {
+        if (BooleanUtils.isTrue(checkService.addCheck(request))) {
             return R.ok("增加检查项成功");
         }
 
@@ -66,12 +68,12 @@ public class CheckController {
     /**
      * 更新检查项目
      *
-     * @param checks 检查项目信息
+     * @param request 检查项目信息
      * @return 结果
      */
     @RequestMapping("modifyCheck")
-    public R<Boolean> updateCheck(Checks checks) {
-        if (BooleanUtils.isTrue(checkService.updateChecks(checks))) {
+    public R<Boolean> updateCheck(UpdateCheckRequest request) {
+        if (BooleanUtils.isTrue(checkService.updateChecks(request))) {
             return R.ok("修改检查项目成功");
         }
 

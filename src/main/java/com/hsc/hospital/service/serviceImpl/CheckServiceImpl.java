@@ -5,59 +5,61 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.hsc.hospital.entity.convert.CheckConvert;
+import com.hsc.hospital.entity.dto.request.AddCheckRequest;
+import com.hsc.hospital.entity.dto.request.UpdateCheckRequest;
 import com.hsc.hospital.entity.po.Checks;
+import com.hsc.hospital.entity.vo.CheckVo;
 import com.hsc.hospital.entity.vo.ChecksPageVo;
 import com.hsc.hospital.mapper.CheckMapper;
 import com.hsc.hospital.service.CheckService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 @Service("CheckService")
+@RequiredArgsConstructor
 public class CheckServiceImpl extends ServiceImpl<CheckMapper, Checks> implements CheckService {
-    /** 查询检查项目 分页 @param pageNum 分页页面 @param pageSize 分页大小
-     *  @param query 查询条件 @return 检查项目 */
+
+    private final CheckConvert checkConvert;
+
     @Override
     public ChecksPageVo findChecksPage(Integer pageNum, Integer pageSize, String query) {
-        //分页条件
         Page<Checks> page = new Page<>(pageNum, pageSize);
 
-        //查询条件
         LambdaQueryWrapper<Checks> lambdaQuery = Wrappers.<Checks>lambdaQuery()
                 .like(Checks::getChName, query);
 
-        //分页查询
         IPage<Checks> iPage = this.page(page, lambdaQuery);
 
-        //组装结果
         ChecksPageVo pageVo = new ChecksPageVo();
-        pageVo.populatePage(iPage);
+        pageVo.populatePage(iPage, checkConvert.toVoList(iPage.getRecords()));
 
         return pageVo;
     }
-    /** 通过id查询检查项目 @param chId 检查项目id @return 检查项目 */
+
     @Override
-    public Checks findCheck(Integer chId) {
-        return this.getById(chId);
+    public CheckVo findCheck(Integer chId) {
+        return checkConvert.toVo(this.getById(chId));
     }
-    /** 添加检查项目 @param checks 检查项目 @return 结果 */
+
     @Override
-    public Boolean addCheck(Checks checks) {
-        //查询是否存在检测项目
+    public Boolean addCheck(AddCheckRequest request) {
+        Checks checks = checkConvert.toPo(request);
         Checks existChecks = this.getById(checks.getChId());
-        //已经存在检查项目，返回false
         if (existChecks != null) {
             return Boolean.FALSE;
         }
         return this.save(checks);
     }
-    /** 删除检查项目 @param chId 检查项目id @return 结果 */
+
     @Override
     public Boolean deleteChecks(Integer chId) {
         return this.removeById(chId);
     }
-    /** 更新检查项目 @param checks 检查项目信息 @return 结果 */
+
     @Override
-    public Boolean updateChecks(Checks checks) {
+    public Boolean updateChecks(UpdateCheckRequest request) {
+        Checks checks = checkConvert.toPo(request);
         return this.updateById(checks);
     }
-
 }

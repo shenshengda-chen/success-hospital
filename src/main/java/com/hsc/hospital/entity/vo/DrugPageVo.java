@@ -1,22 +1,18 @@
 package com.hsc.hospital.entity.vo;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.hsc.hospital.entity.po.Drug;
+import com.hsc.hospital.entity.vo.base.PageBase;
 import lombok.Data;
 
 import java.util.List;
 
-  //药物分页
 @Data
-public class DrugPageVo extends BedPageVo {
-     //药物数据
-    private List<Drug> drugs;
+public class DrugPageVo extends PageBase {
 
-    public void populatePage(IPage iPage) {
+    private List<DrugVo> drugs;
+
+    public void populatePage(IPage<?> iPage, List<DrugVo> drugs) {
         super.populatePage(iPage);
-        this.drugs = iPage.getRecords();
+        this.drugs = drugs;
     }
-
 }
-
-  

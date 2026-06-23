@@ -1,9 +1,10 @@
 package com.hsc.hospital.controller;
 
-import com.hsc.hospital.entity.po.Doctor;
-import com.hsc.hospital.entity.po.Orders;
-import com.hsc.hospital.entity.po.Patient;
+import com.hsc.hospital.entity.dto.request.UpdateDoctorRequest;
+import com.hsc.hospital.entity.dto.request.UpdatePasswordRequest;
 import com.hsc.hospital.entity.vo.DoctorPageVo;
+import com.hsc.hospital.entity.vo.OrderVo;
+import com.hsc.hospital.entity.vo.PatientVo;
 import com.hsc.hospital.entity.vo.user.DoctorUserVo;
 import com.hsc.hospital.service.OrderService;
 import com.hsc.hospital.service.PatientUserService;
@@ -12,14 +13,12 @@ import com.hsc.hospital.service.DoctorUserService;
 import com.hsc.hospital.aspect.annotation.RateLimit;
 import com.hsc.hospital.aspect.annotation.RateLimitIdSource;
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.BooleanUtils;
 import org.apache.ibatis.annotations.Param;
-import org.springframework.util.DigestUtils;
 import org.springframework.web.bind.annotation.*;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
-import java.util.Map;
 
 
 // 医生相关 控制层
@@ -67,7 +66,7 @@ public class DoctorUserController {
      * @return 挂号数据
      */
     @RequestMapping("findOrderByNull")
-    public R<List<Orders>> findOrderByNull(
+    public R<List<OrderVo>> findOrderByNull(
             @Param(value = "dId") Integer dId,
             @RequestParam(value = "oStart") String oStart) {
 
@@ -81,7 +80,7 @@ public class DoctorUserController {
      * @return 患者信息
      */
     @RequestMapping("findPatientById")
-    public R<Patient> findPatientById(Integer pId) {
+    public R<PatientVo> findPatientById(Integer pId) {
         return R.ok(patientUserService.findPatientById(pId));
     }
 
@@ -124,55 +123,28 @@ public class DoctorUserController {
     /**
      * 更新医生个人信息
      *
-     * @param doctor 医生信息
+     * @param request 医生信息
      * @return 结果
      */
     @RequestMapping(value = "updateDoctorInfo", method = RequestMethod.POST)
-    public R<Boolean> updateDoctorInfo(@RequestBody Doctor doctor) {
-        if (doctorUserService.updateDoctor(doctor)) {
+    public R<Boolean> updateDoctorInfo(@RequestBody UpdateDoctorRequest request) {
+        if (doctorUserService.updateDoctor(request)) {
             return R.ok("更新成功");
         }
         return R.error("更新失败");
     }
 
-    // DoctorController.java 的 updatePassword 方法
     @PostMapping("/updatePassword")
-    public R updatePassword(@RequestBody Map<String, String> request) {
-        Integer dId = Integer.valueOf(request.get("dId"));
-        String oldPassword = request.get("oldPassword");
-        String newPassword = request.get("newPassword");
+    public R updatePassword(@RequestBody UpdatePasswordRequest request) {
+        log.info("医生密码更新请求，医生ID：{}", request.getId());
 
-        log.info("医生密码更新请求，医生ID：{}", dId);
-
-        if (StringUtils.isBlank(newPassword)) {
-            return R.error("新密码不能为空");
-        }
-
-        if (newPassword.length() < 6) {
-            return R.error("新密码长度不能少于6位");
-        }
-
-        Doctor doctor = doctorUserService.findDoctor(dId);
-        if (doctor == null) {
-            log.warn("医生不存在，ID：{}", dId);
-            return R.error("医生不存在");
-        }
-
-        String oldPasswordMd5 = DigestUtils.md5DigestAsHex(oldPassword.getBytes());
-        if (!doctor.getDPassword().equals(oldPasswordMd5)) {
-            log.warn("旧密码验证失败，医生ID：{}", dId);
-            return R.error("旧密码错误");
-        }
-
-        String newPasswordMd5 = DigestUtils.md5DigestAsHex(newPassword.getBytes());
-        boolean result = doctorUserService.updatePassword(dId, newPasswordMd5);
-
-        if (result) {
-            log.info("密码更新成功，医生ID：{}", dId);
+        if (BooleanUtils.isTrue(doctorUserService.updatePasswordWithVerify(request))) {
+            log.info("密码更新成功，医生ID：{}", request.getId());
             return R.ok("密码更新成功");
         }
-        log.error("密码更新失败，医生ID：{}", dId);
-        return R.error("密码更新失败，可能是医生ID不存在");
+
+        log.error("密码更新失败，医生ID：{}", request.getId());
+        return R.error("密码更新失败，请检查旧密码或新密码是否符合要求");
     }
 
 

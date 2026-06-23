@@ -1,43 +1,29 @@
-package com.hsc.hospital.service;
-
-import com.hsc.hospital.entity.po.Doctor;
-import com.hsc.hospital.entity.vo.DoctorListVo;
-import com.hsc.hospital.entity.vo.DoctorPageVo;
-import com.hsc.hospital.entity.vo.user.DoctorUserVo;
-
-import java.util.List;
-
-public interface DoctorUserService {
-    /** 医生登录 @param dId 医生id (账号)
-     *  @param dPassword 密码 @return 医生用户信息 */
-    DoctorUserVo login(Integer dId, String dPassword);
-    /** 查询所有医护人员信息 - 分页 @param pageNum 分页页码
-     *  @param pageSize 分页大小 @param query 查询条件 @return 医护人员信息 */
-    DoctorPageVo findDoctorPage(Integer pageNum, Integer pageSize, String query);
-    /** 通过id查找医生 @param dId 医生id（账号） @return 医生信息 */
-    Doctor findDoctor(Integer dId);
-    /** 添加医生 @param doctor 医生信息 @return 结果 */
-    Boolean addDoctor(Doctor doctor);
-    /** 删除医生 @param dId 医生账号 @return 结果 */
-    Boolean deleteDoctor(int dId);
-    /** 更新医生信息 @param doctor 医生信息 @return 结果 */
-    Boolean updateDoctor(Doctor doctor);
-    /** 通过科室查询医生 @param dSection 科室 @return 医生列表 */
-    DoctorListVo findDoctorBySection(String dSection);
-
-    /** 查询所有在职医生所属科室（去重） */
-    List<String> findAllSections();
-
-    /** 通过科室查询所有医生信息 - 分页 @param pageNum 分页页码@param pageSize 分页大小
-     *  @param dName 医生姓名 @param arrangeDate 排班时间
-     *  @param dSection 科室 @return 医生列表 */
-    DoctorPageVo findDoctorBySectionPage(
-            Integer pageNum, Integer pageSize, String dName, String arrangeDate, String dSection
-    );
-    /** 更新评价 @param dId 医生id @param dStar 评分 @return 结果 */
-    Boolean updateStar(Integer dId, Double dStar);
-
-    Boolean updatePassword(Integer dId, String dPassword);
-
-
-}
+package com.hsc.hospital.service;
+
+import com.hsc.hospital.entity.dto.request.AddDoctorRequest;
+import com.hsc.hospital.entity.dto.request.UpdateDoctorRequest;
+import com.hsc.hospital.entity.dto.request.UpdatePasswordRequest;
+import com.hsc.hospital.entity.vo.DoctorListVo;
+import com.hsc.hospital.entity.vo.DoctorPageVo;
+import com.hsc.hospital.entity.vo.DoctorVo;
+import com.hsc.hospital.entity.vo.user.DoctorUserVo;
+
+import java.util.List;
+
+public interface DoctorUserService {
+    DoctorUserVo login(Integer dId, String dPassword);
+    DoctorPageVo findDoctorPage(Integer pageNum, Integer pageSize, String query);
+    DoctorVo findDoctor(Integer dId);
+    Boolean addDoctor(AddDoctorRequest request);
+    Boolean deleteDoctor(int dId);
+    Boolean updateDoctor(UpdateDoctorRequest request);
+    DoctorListVo findDoctorBySection(String dSection);
+    List<String> findAllSections();
+    DoctorPageVo findDoctorBySectionPage(
+            Integer pageNum, Integer pageSize, String dName, String arrangeDate, String dSection
+    );
+    Boolean updateStar(Integer dId, Double dStar);
+    Boolean updatePassword(Integer dId, String dPassword);
+    Boolean updatePasswordWithVerify(UpdatePasswordRequest request);
+}
+

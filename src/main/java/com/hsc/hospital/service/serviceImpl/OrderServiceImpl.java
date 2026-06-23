@@ -15,10 +15,14 @@ import com.hsc.hospital.common.exception.ArrangeNotFoundException;
 import com.hsc.hospital.common.exception.DuplicateOrderException;
 import com.hsc.hospital.common.exception.OrderSaveException;
 import com.hsc.hospital.common.exception.SlotExhaustedException;
+import com.hsc.hospital.entity.convert.OrderConvert;
+import com.hsc.hospital.entity.dto.request.AddOrderRequest;
+import com.hsc.hospital.entity.dto.request.UpdateOrderRequest;
 import com.hsc.hospital.entity.po.Arrange;
 import com.hsc.hospital.entity.po.Doctor;
 import com.hsc.hospital.entity.po.Orders;
 import com.hsc.hospital.entity.vo.OrderArrangeVo;
+import com.hsc.hospital.entity.vo.OrderVo;
 import com.hsc.hospital.entity.vo.OrdersPageVo;
 import com.hsc.hospital.mapper.ArrangeMapper;
 import com.hsc.hospital.mapper.DoctorUserMapper;
@@ -46,6 +50,8 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Orders> implement
 
     private final CacheEvictService cacheEvictService;
 
+    private final OrderConvert orderConvert;
+
     @Override
     public OrdersPageVo findOrdersPages(Integer pageNum, Integer pageSize, String query) {
         Page<Orders> page = new Page<>(pageNum, pageSize);
@@ -56,7 +62,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Orders> implement
         IPage<Orders> iPage = this.page(page, lambdaQuery);
 
         OrdersPageVo pageVo = new OrdersPageVo();
-        pageVo.populatePage(iPage);
+        pageVo.populatePage(iPage, orderConvert.toVoList(iPage.getRecords()));
 
         return pageVo;
     }
@@ -68,7 +74,8 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Orders> implement
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void addOrder(Orders order, String arId) {
+    public void addOrder(AddOrderRequest request, String arId) {
+        Orders order = orderConvert.toPo(request);
         int slotResult = slotCacheService.tryDecrSlot(arId);
         if (slotResult == 0) {
             throw new SlotExhaustedException();
@@ -139,8 +146,8 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Orders> implement
     }
 
     @Override
-    public List<Orders> findOrderByPid(Integer pId) {
-        return orderMapper.findOrderByPid(pId);
+    public List<OrderVo> findOrderByPid(Integer pId) {
+        return orderConvert.toVoList(orderMapper.findOrderByPid(pId));
     }
 
     @Override
@@ -149,12 +156,13 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Orders> implement
     }
 
     @Override
-    public List<Orders> findOrderByNull(Integer dId, String oStart) {
-        return orderMapper.findOrderByNull(dId, oStart);
+    public List<OrderVo> findOrderByNull(Integer dId, String oStart) {
+        return orderConvert.toVoList(orderMapper.findOrderByNull(dId, oStart));
     }
 
     @Override
-    public Boolean updateOrder(Orders orders) {
+    public Boolean updateOrder(UpdateOrderRequest request) {
+        Orders orders = orderConvert.toPo(request);
         orders.setOState(1);
         orders.setOEnd(DateUtil.now());
         return this.updateById(orders);
@@ -183,11 +191,12 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Orders> implement
         IPage<Orders> iPage = this.page(page, lambdaQuery);
 
         OrdersPageVo pageVo = new OrdersPageVo();
-        pageVo.populatePage(iPage);
+        pageVo.populatePage(iPage, orderConvert.toVoList(iPage.getRecords()));
 
         return pageVo;
     }
 
+    @Override
     public OrdersPageVo findOrderByDid(
             Integer pageNum, Integer pageSize, String pId, Integer dId
     ) {
@@ -201,7 +210,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Orders> implement
         IPage<Orders> iPage = this.page(page, lambdaQuery);
 
         OrdersPageVo pageVo = new OrdersPageVo();
-        pageVo.populatePage(iPage);
+        pageVo.populatePage(iPage, orderConvert.toVoList(iPage.getRecords()));
 
         return pageVo;
     }
@@ -220,7 +229,8 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Orders> implement
         return orderMapper.orderGender();
     }
 
-    public Boolean updateOrderByAdd(Orders order) {
+    public Boolean updateOrderByAdd(UpdateOrderRequest request) {
+        Orders order = orderConvert.toPo(request);
         if (orderMapper.updateOrderByAdd(order) == 0) {
             return Boolean.FALSE;
         }

@@ -6,7 +6,10 @@ import com.hsc.hospital.cache.CacheEvictService;
 import com.hsc.hospital.cache.CacheKeyConstants;
 import com.hsc.hospital.cache.CacheTtlConstants;
 import com.hsc.hospital.cache.HospitalCacheService;
+import com.hsc.hospital.entity.convert.AnnouncementConvert;
+import com.hsc.hospital.entity.dto.request.AddAnnouncementRequest;
 import com.hsc.hospital.entity.po.Announcement;
+import com.hsc.hospital.entity.vo.AnnouncementListVo;
 import com.hsc.hospital.mapper.AnnouncementMapper;
 import com.hsc.hospital.service.AnnouncementService;
 import lombok.RequiredArgsConstructor;
@@ -21,16 +24,18 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
 
     private final HospitalCacheService hospitalCacheService;
     private final CacheEvictService cacheEvictService;
+    private final AnnouncementConvert announcementConvert;
 
     @Override
-    public List<Announcement> getAnnouncementList(String targetType) {
+    public AnnouncementListVo getAnnouncementList(String targetType) {
         String cacheTargetType = resolveCacheTargetType(targetType);
-        return hospitalCacheService.getOrLoadList(
+        List<Announcement> announcements = hospitalCacheService.getOrLoadList(
                 CacheKeyConstants.noticeList(cacheTargetType),
                 Announcement.class,
                 () -> loadAnnouncementList(targetType),
                 CacheTtlConstants.NOTICE_LIST
         );
+        return announcementConvert.toListVo(announcements);
     }
 
     private String resolveCacheTargetType(String targetType) {
@@ -55,7 +60,8 @@ public class AnnouncementServiceImpl extends ServiceImpl<AnnouncementMapper, Ann
     }
 
     @Override
-    public boolean addAnnouncement(Announcement announcement) {
+    public boolean addAnnouncement(AddAnnouncementRequest request) {
+        Announcement announcement = announcementConvert.toPo(request);
         announcement.setPublishTime(new Date());
         announcement.setStatus(1);
         boolean saved = this.save(announcement);

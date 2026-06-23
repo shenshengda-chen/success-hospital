@@ -8,18 +8,24 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.google.common.collect.Maps;
+import com.hsc.hospital.entity.convert.PatientConvert;
+import com.hsc.hospital.entity.dto.request.AddPatientRequest;
+import com.hsc.hospital.entity.dto.request.UpdatePasswordRequest;
+import com.hsc.hospital.entity.dto.request.UpdatePatientRequest;
 import com.hsc.hospital.entity.po.Patient;
 import com.hsc.hospital.entity.vo.PatientPageVo;
+import com.hsc.hospital.entity.vo.PatientVo;
 import com.hsc.hospital.entity.vo.user.PatientUserVo;
 import com.hsc.hospital.mapper.PatientUserMapper;
 import com.hsc.hospital.service.PatientUserService;
 import com.hsc.hospital.utils.JwtUtil;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.BooleanUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.util.DigestUtils;
 
-import javax.annotation.Resource;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -27,28 +33,26 @@ import java.util.Map;
 
 @Slf4j
 @Service("PatientService")
+@RequiredArgsConstructor
 public class PatientUserServiceImpl extends ServiceImpl<PatientUserMapper, Patient> implements PatientUserService {
 
-    @Resource
-    private PatientUserMapper patientMapper;
+    private final PatientUserMapper patientMapper;
+    private final PatientConvert patientConvert;
+
     @Override
     public PatientUserVo login(Integer pId, String pPassword) {
-        //通过病患id（账号）查询病患
         Patient patient = this.getById(pId);
 
-        //查找不到记录
         if (patient == null) {
             return null;
         }
 
-        //密码错误
         if (BooleanUtils.isFalse(
                 (patient.getPPassword()).equals(DigestUtils.md5DigestAsHex(pPassword.getBytes()))
         )) {
             return null;
         }
 
-        //组装接口数据
         PatientUserVo userVo = new PatientUserVo();
         userVo.setPId(patient.getPId());
         userVo.setPName(patient.getPName());
@@ -60,20 +64,16 @@ public class PatientUserServiceImpl extends ServiceImpl<PatientUserMapper, Patie
 
     @Override
     public PatientPageVo findPatientPage(Integer pageNum, Integer pageSize, String query) {
-        //分页条件
         Page<Patient> page = new Page<>(pageNum, pageSize);
 
-        //查询条件
         LambdaQueryWrapper<Patient> lambdaQuery = Wrappers.<Patient>lambdaQuery()
                 .like(Patient::getPName, query)
                 .orderByDesc(Patient::getPState);
 
-        //分页查询
         IPage<Patient> iPage = this.page(page, lambdaQuery);
 
-        //组装分页结果
         PatientPageVo pageVo = new PatientPageVo();
-        pageVo.populatePage(iPage);
+        pageVo.populatePage(iPage, patientConvert.toVoList(iPage.getRecords()));
 
         return pageVo;
     }
@@ -82,43 +82,40 @@ public class PatientUserServiceImpl extends ServiceImpl<PatientUserMapper, Patie
     public Boolean deletePatient(int pId) {
         Patient patient = new Patient();
         patient.setPId(pId);
-        //设置为删除状态
         patient.setPState(0);
 
         return this.updateById(patient);
     }
 
     @Override
-    public Patient findPatientById(Integer pId) {
-        return lambdaQuery().eq(Patient::getPId, pId).one();
+    public PatientVo findPatientById(Integer pId) {
+        Patient patient = lambdaQuery().eq(Patient::getPId, pId).one();
+        return patientConvert.toVo(patient);
     }
 
     @Override
-    public Boolean addPatient(Patient patient) {
-        //查询病患
+    public Boolean addPatient(AddPatientRequest request) {
+        Patient patient = patientConvert.toPo(request);
+
         Patient existPatient = lambdaQuery().eq(Patient::getPId, patient.getPId()).one();
 
-        //存在已添加病患信息
         if (existPatient != null) {
             return null;
         }
 
-        //出生年份
         Integer birthYear = Integer.parseInt(
                 StrUtil.sub(patient.getPBirthday(), 0, 4)
         );
-        //当前年份
         Integer currentYear = DateUtil.year(new Date());
 
-        //病患信息
         patient.setPPassword(DigestUtils.md5DigestAsHex(patient.getPPassword().getBytes()));
         patient.setPAge(currentYear - birthYear);
         patient.setPState(1);
 
-        //保存病患信息
         return this.save(patient);
     }
 
+    @Override
     public List<Integer> patientAge() {
         List<Integer> ageList = new ArrayList<>();
 
@@ -146,6 +143,7 @@ public class PatientUserServiceImpl extends ServiceImpl<PatientUserMapper, Patie
 
         return ageList;
     }
+
     private String generateToken(Patient patient) {
         Map<String, String> doctorMap = Maps.newHashMap();
         doctorMap.put("pId", String.valueOf(patient.getPId()));
@@ -153,16 +151,16 @@ public class PatientUserServiceImpl extends ServiceImpl<PatientUserMapper, Patie
         doctorMap.put("pCard", patient.getPCard());
         return JwtUtil.generateToken(doctorMap);
     }
+
     @Override
-    public Boolean updatePatient(Patient patient) {
-        // 更新
+    public Boolean updatePatient(UpdatePatientRequest request) {
+        Patient patient = patientConvert.toPo(request);
         return this.updateById(patient);
     }
 
     @Override
     public Boolean updatePassword(Integer pId, String pPassword) {
         try {
-            // 调用mapper更新密码
             int affectedRows = patientMapper.updatePassword(pId, pPassword);
             return affectedRows > 0;
         } catch (Exception e) {
@@ -171,8 +169,31 @@ public class PatientUserServiceImpl extends ServiceImpl<PatientUserMapper, Patie
         }
     }
 
+    @Override
+    public Boolean updatePasswordWithVerify(UpdatePasswordRequest request) {
+        if (request == null || request.getId() == null) {
+            return false;
+        }
 
+        Integer pId = request.getId();
+        String oldPassword = request.getOldPassword();
+        String newPassword = request.getNewPassword();
 
+        if (StringUtils.isBlank(newPassword) || newPassword.length() < 6) {
+            return false;
+        }
+
+        Patient patient = lambdaQuery().eq(Patient::getPId, pId).one();
+        if (patient == null) {
+            return false;
+        }
+
+        String oldPasswordMd5 = DigestUtils.md5DigestAsHex(oldPassword.getBytes());
+        if (!patient.getPPassword().equals(oldPasswordMd5)) {
+            return false;
+        }
+
+        String newPasswordMd5 = DigestUtils.md5DigestAsHex(newPassword.getBytes());
+        return updatePassword(pId, newPasswordMd5);
+    }
 }
-
-

@@ -6,8 +6,11 @@ import com.hsc.hospital.cache.CacheKeyConstants;
 import com.hsc.hospital.cache.CacheTtlConstants;
 import com.hsc.hospital.cache.HospitalCacheService;
 import com.hsc.hospital.cache.SlotCacheService;
+import com.hsc.hospital.entity.convert.ArrangeConvert;
+import com.hsc.hospital.entity.dto.request.AddArrangeRequest;
 import com.hsc.hospital.entity.po.Arrange;
 import com.hsc.hospital.entity.po.Doctor;
+import com.hsc.hospital.entity.vo.ArrangeVo;
 import com.hsc.hospital.mapper.ArrangeMapper;
 import com.hsc.hospital.mapper.DoctorUserMapper;
 import com.hsc.hospital.service.ArrangeService;
@@ -17,7 +20,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-//排班 服务层
 @Slf4j
 @Service("ArrangeService")
 @RequiredArgsConstructor
@@ -30,10 +32,10 @@ public class ArrangeServiceImpl extends ServiceImpl<ArrangeMapper, Arrange> impl
     private final HospitalCacheService hospitalCacheService;
     private final SlotCacheService slotCacheService;
     private final CacheEvictService cacheEvictService;
+    private final ArrangeConvert arrangeConvert;
 
-    /** 通过日期查询排班 @param arTime 排班时间 @param dSection 科室 @return 排班信息 */
     @Override
-    public List<Arrange> findArrange(String arTime, String dSection) {
+    public List<ArrangeVo> findArrange(String arTime, String dSection) {
         List<Arrange> arranges = hospitalCacheService.getOrLoadList(
                 CacheKeyConstants.arrange(arTime, dSection),
                 Arrange.class,
@@ -41,7 +43,7 @@ public class ArrangeServiceImpl extends ServiceImpl<ArrangeMapper, Arrange> impl
                 CacheTtlConstants.ARRANGE
         );
         overlayRemainingSlots(arranges);
-        return arranges;
+        return arrangeConvert.toVoList(arranges);
     }
 
     private void overlayRemainingSlots(List<Arrange> arranges) {
@@ -56,8 +58,9 @@ public class ArrangeServiceImpl extends ServiceImpl<ArrangeMapper, Arrange> impl
         }
     }
 
-    /** 添加排班 @param arrange 排班信息 @return 结果 */
-    public Boolean addArrange(Arrange arrange) {
+    @Override
+    public Boolean addArrange(AddArrangeRequest request) {
+        Arrange arrange = arrangeConvert.toPo(request);
         Arrange existArrange = this.getById(arrange.getArId());
         if (existArrange != null) {
             return Boolean.FALSE;
@@ -71,7 +74,7 @@ public class ArrangeServiceImpl extends ServiceImpl<ArrangeMapper, Arrange> impl
         return saved;
     }
 
-    /** 删除排班 @param arId 排班id @return 结果 */
+    @Override
     public Boolean deleteArrange(String arId) {
         Arrange existArrange = this.getById(arId);
         if (existArrange == null) {

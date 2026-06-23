@@ -1,27 +1,23 @@
-package com.hsc.hospital.service;
-
-import com.hsc.hospital.entity.po.Patient;
-import com.hsc.hospital.entity.vo.PatientPageVo;
-import com.hsc.hospital.entity.vo.user.PatientUserVo;
-
-import java.util.List;
-
-public interface PatientUserService {
-    /** 病患登录 @param pId 病患id（账号） @param pPassword 密码 @return 病患信息 */
-    PatientUserVo login(Integer pId, String pPassword);
-    /** 查询患者信息 - 分页 @param pageNum 分页页码 @param pageSize 分页大小
-     *  @param query 查询条件 @return 患者数据 */
-    PatientPageVo findPatientPage(Integer pageNum, Integer pageSize, String query);
-    /** 删除患者 @param pId 账号id @return 结果 */
-    Boolean deletePatient(int pId);
-    /** 查询患者信息 @param pId 患者id @return 患者信息 */
-    Patient findPatientById(Integer pId);
-    /** 添加病患 @param patient 病患信息 @return 结果 */
-    Boolean addPatient(Patient patient);
-    /** 统计患者年龄分布 @return 年龄分布 */
-    List<Integer> patientAge();
-    /** 更新患者信息 @param patient 患者信息 @return 结果 */
-    Boolean updatePatient(Patient patient);
-    /** 更新患者密码 @param pId 患者ID @param pPassword 新密码 @return 结果 */
-    Boolean updatePassword(Integer pId, String pPassword);
-}
+package com.hsc.hospital.service;
+
+import com.hsc.hospital.entity.dto.request.AddPatientRequest;
+import com.hsc.hospital.entity.dto.request.UpdatePasswordRequest;
+import com.hsc.hospital.entity.dto.request.UpdatePatientRequest;
+import com.hsc.hospital.entity.vo.PatientPageVo;
+import com.hsc.hospital.entity.vo.PatientVo;
+import com.hsc.hospital.entity.vo.user.PatientUserVo;
+
+import java.util.List;
+
+public interface PatientUserService {
+    PatientUserVo login(Integer pId, String pPassword);
+    PatientPageVo findPatientPage(Integer pageNum, Integer pageSize, String query);
+    Boolean deletePatient(int pId);
+    PatientVo findPatientById(Integer pId);
+    Boolean addPatient(AddPatientRequest request);
+    List<Integer> patientAge();
+    Boolean updatePatient(UpdatePatientRequest request);
+    Boolean updatePassword(Integer pId, String pPassword);
+    Boolean updatePasswordWithVerify(UpdatePasswordRequest request);
+}
+

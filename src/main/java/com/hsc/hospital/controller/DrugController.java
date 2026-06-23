@@ -1,7 +1,9 @@
 package com.hsc.hospital.controller;
 
-import com.hsc.hospital.entity.po.Drug;
+import com.hsc.hospital.entity.dto.request.AddDrugRequest;
+import com.hsc.hospital.entity.dto.request.UpdateDrugRequest;
 import com.hsc.hospital.entity.vo.DrugPageVo;
+import com.hsc.hospital.entity.vo.DrugVo;
 import com.hsc.hospital.service.DrugService;
 import com.hsc.hospital.common.R;
 import lombok.RequiredArgsConstructor;
@@ -42,7 +44,7 @@ public class DrugController {
      * @return 药物信息
      */
     @RequestMapping("findDrug")
-    public R<Drug> findDrug(int drId) {
+    public R<DrugVo> findDrug(int drId) {
         return R.ok(drugService.findDrug(drId));
     }
 
@@ -65,12 +67,12 @@ public class DrugController {
     /**
      * 添加药物
      *
-     * @param drug 药物信息
+     * @param request 药物信息
      * @return 结果
      */
     @RequestMapping("addDrug")
-    public R<Boolean> addDrug(Drug drug) {
-        if (BooleanUtils.isTrue(drugService.addDrug(drug))) {
+    public R<Boolean> addDrug(AddDrugRequest request) {
+        if (BooleanUtils.isTrue(drugService.addDrug(request))) {
             return R.ok("增加药物成功");
         }
 
@@ -95,12 +97,12 @@ public class DrugController {
     /**
      * 修改药物
      *
-     * @param drug 药物信息
+     * @param request 药物信息
      * @return 结果
      */
     @RequestMapping("modifyDrug")
-    public R<Boolean> modifyDrug(Drug drug) {
-        if (BooleanUtils.isTrue(drugService.modifyDrug(drug))) {
+    public R<Boolean> modifyDrug(UpdateDrugRequest request) {
+        if (BooleanUtils.isTrue(drugService.modifyDrug(request))) {
             return R.ok("修改药物成功");
         }
 
