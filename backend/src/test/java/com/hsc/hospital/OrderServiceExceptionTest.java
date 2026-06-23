@@ -1,5 +1,6 @@
 package com.hsc.hospital;
 
+import com.hsc.hospital.cache.AcquireSlotResult;
 import com.hsc.hospital.cache.CacheEvictService;
 import com.hsc.hospital.cache.SlotCacheService;
 import com.hsc.hospital.common.exception.ArrangeNotFoundException;
@@ -26,7 +27,7 @@ import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -67,16 +68,24 @@ class OrderServiceExceptionTest {
     }
 
     @Test
-    void addOrder_throwsSlotExhaustedWhenRedisReturnsZero() {
-        when(slotCacheService.tryDecrSlot("ar1")).thenReturn(0);
+    void addOrder_throwsSlotExhaustedWhenAcquireReturnsZero() {
+        when(slotCacheService.acquireSlot(eq("ar1"), any())).thenReturn(new AcquireSlotResult(0, null));
 
         assertThrows(SlotExhaustedException.class, () -> orderService.addOrder(buildRequest(), "ar1"));
-        verify(arrangeMapper, never()).selectArrangeForUpdate(anyString());
+        verify(arrangeMapper, never()).decreaseRemainingSlots("ar1");
     }
 
     @Test
-    void addOrder_throwsArrangeNotFound() {
-        when(slotCacheService.tryDecrSlot("ar1")).thenReturn(1);
+    void addOrder_throwsArrangeNotFoundWhenLoaderFails() {
+        when(slotCacheService.acquireSlot(eq("ar1"), any())).thenThrow(new ArrangeNotFoundException());
+
+        assertThrows(ArrangeNotFoundException.class, () -> orderService.addOrder(buildRequest(), "ar1"));
+        verify(slotCacheService, never()).incrSlot("ar1");
+    }
+
+    @Test
+    void addOrder_throwsArrangeNotFoundOnFastPathWithoutArrange() {
+        when(slotCacheService.acquireSlot(eq("ar1"), any())).thenReturn(new AcquireSlotResult(1, null));
         when(arrangeMapper.selectArrangeForUpdate("ar1")).thenReturn(null);
 
         assertThrows(ArrangeNotFoundException.class, () -> orderService.addOrder(buildRequest(), "ar1"));
@@ -85,31 +94,21 @@ class OrderServiceExceptionTest {
 
     @Test
     void addOrder_throwsDuplicateOrder() {
-        Arrange arrange = new Arrange();
-        arrange.setArId("ar1");
-        arrange.setArTime("2026-06-23");
-        arrange.setDId(100);
-        arrange.setRemainingSlots(5);
+        Arrange arrange = buildArrange();
 
-        when(slotCacheService.tryDecrSlot("ar1")).thenReturn(1);
-        when(arrangeMapper.selectArrangeForUpdate("ar1")).thenReturn(arrange);
+        when(slotCacheService.acquireSlot(eq("ar1"), any())).thenReturn(new AcquireSlotResult(1, arrange));
         when(orderMapper.selectList(any())).thenReturn(Collections.singletonList(new Orders()));
 
         assertThrows(DuplicateOrderException.class, () -> orderService.addOrder(buildRequest(), "ar1"));
         verify(slotCacheService).incrSlot("ar1");
-        verify(arrangeMapper, never()).decreaseRemainingSlots(anyString());
+        verify(arrangeMapper, never()).decreaseRemainingSlots("ar1");
     }
 
     @Test
     void addOrder_throwsOrderSaveExceptionWhenSaveFails() {
-        Arrange arrange = new Arrange();
-        arrange.setArId("ar1");
-        arrange.setArTime("2026-06-23");
-        arrange.setDId(100);
-        arrange.setRemainingSlots(5);
+        Arrange arrange = buildArrange();
 
-        when(slotCacheService.tryDecrSlot("ar1")).thenReturn(1);
-        when(arrangeMapper.selectArrangeForUpdate("ar1")).thenReturn(arrange);
+        when(slotCacheService.acquireSlot(eq("ar1"), any())).thenReturn(new AcquireSlotResult(1, arrange));
         when(orderMapper.selectList(any())).thenReturn(Collections.emptyList());
         when(arrangeMapper.decreaseRemainingSlots("ar1")).thenReturn(1);
         when(orderMapper.insert(any(Orders.class))).thenReturn(0);
@@ -117,6 +116,15 @@ class OrderServiceExceptionTest {
         assertThrows(OrderSaveException.class, () -> orderService.addOrder(buildRequest(), "ar1"));
         verify(arrangeMapper).increaseRemainingSlots("ar1");
         verify(slotCacheService).incrSlot("ar1");
+    }
+
+    private Arrange buildArrange() {
+        Arrange arrange = new Arrange();
+        arrange.setArId("ar1");
+        arrange.setArTime("2026-06-23");
+        arrange.setDId(100);
+        arrange.setRemainingSlots(5);
+        return arrange;
     }
 
     private AddOrderRequest buildRequest() {

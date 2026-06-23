@@ -10,6 +10,9 @@ import com.hsc.hospital.mapper.DoctorUserMapper;
 import com.hsc.hospital.mapper.OrderMapper;
 import com.hsc.hospital.mapper.PatientUserMapper;
 import com.hsc.hospital.cache.SlotCacheService;
+import com.hsc.hospital.entity.dto.request.AddOrderRequest;
+import com.hsc.hospital.common.exception.SlotExhaustedException;
+import com.hsc.hospital.service.OrderService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +29,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 @SpringBootTest
 public class OrderConcurrentTest {
 
@@ -35,8 +40,10 @@ public class OrderConcurrentTest {
     @Autowired private PatientUserMapper patientMapper;
     @Autowired private PlatformTransactionManager transactionManager;
     @Autowired private SlotCacheService slotCacheService;
+    @Autowired private OrderService orderService;
 
-    private static final String AR_ID = "test202412250830";
+    private static final String AR_ID = "test209912250830";
+    private static final String AR_TIME = "2099-12-25";
     private static final Integer D_ID = 9999;
     private static final int THREAD_COUNT = 10;
     private static final int INITIAL_SLOTS = 5;
@@ -80,7 +87,7 @@ public class OrderConcurrentTest {
         if (arrange == null) {
             arrange = new Arrange();
             arrange.setArId(AR_ID);
-            arrange.setArTime("2024-12-25");
+            arrange.setArTime(AR_TIME);
             arrange.setDId(D_ID);
             arrange.setTotalSlots(INITIAL_SLOTS);
             arrange.setRemainingSlots(INITIAL_SLOTS);
@@ -94,7 +101,7 @@ public class OrderConcurrentTest {
         // 清理测试订单（使用Lambda查询）
         List<Orders> testOrders = orderMapper.selectList(new LambdaQueryWrapper<Orders>()
                 .eq(Orders::getDId, D_ID)
-                .likeRight(Orders::getOStart, "2024-12-25"));
+                .likeRight(Orders::getOStart, AR_TIME));
         if (!testOrders.isEmpty()) {
             for (Orders order : testOrders) {
                 orderMapper.deleteById(order.getOId());
@@ -116,7 +123,7 @@ public class OrderConcurrentTest {
             executor.submit(() -> {
                 try {
                     // 直接调用挂号逻辑
-                    boolean success = addOrderDirectly(patientId, D_ID, "2024-12-25 08:30");
+                    boolean success = addOrderDirectly(patientId, D_ID, AR_TIME + " 08:30");
 
                     if (success) {
                         successCount.incrementAndGet();
@@ -151,6 +158,42 @@ public class OrderConcurrentTest {
         System.out.println("最终号源：" + finalSlots);
         System.out.println("实际订单：" + actualOrders);
         System.out.println("号源守恒：" + (INITIAL_SLOTS == finalSlots + actualOrders));
+    }
+
+    @Test
+    public void testAddOrderServiceWithoutRedisWarmup() throws InterruptedException {
+        slotCacheService.deleteSlot(AR_ID);
+        successCount.set(0);
+        failCount.set(0);
+
+        ExecutorService executor = Executors.newFixedThreadPool(THREAD_COUNT);
+        for (int i = 0; i < THREAD_COUNT; i++) {
+            int patientId = 1000 + i;
+            executor.submit(() -> {
+                try {
+                    AddOrderRequest request = new AddOrderRequest();
+                    request.setPId(patientId);
+                    request.setDId(D_ID);
+                    request.setOStart(AR_TIME + " 08:30:00.00");
+                    orderService.addOrder(request, AR_ID);
+                    successCount.incrementAndGet();
+                } catch (SlotExhaustedException e) {
+                    failCount.incrementAndGet();
+                } catch (Exception e) {
+                    failCount.incrementAndGet();
+                    System.err.println("挂号异常：" + e.getMessage());
+                }
+            });
+        }
+
+        executor.shutdown();
+        executor.awaitTermination(15, TimeUnit.SECONDS);
+
+        int finalSlots = arrangeMapper.selectById(AR_ID).getRemainingSlots();
+        int actualOrders = getActualOrdersCount();
+        assertEquals(INITIAL_SLOTS, finalSlots + actualOrders);
+        assertEquals(INITIAL_SLOTS, successCount.get());
+        assertEquals(THREAD_COUNT - INITIAL_SLOTS, failCount.get());
     }
 
     /**
@@ -213,7 +256,7 @@ public class OrderConcurrentTest {
     private int getActualOrdersCount() {
         List<Orders> orders = orderMapper.selectList(new LambdaQueryWrapper<Orders>()
                 .eq(Orders::getDId, D_ID)
-                .likeRight(Orders::getOStart, "2024-12-25"));
+                .likeRight(Orders::getOStart, AR_TIME));
         return orders.size();
     }
 
@@ -222,7 +265,7 @@ public class OrderConcurrentTest {
         // 清理测试订单（使用Lambda查询）
         List<Orders> testOrders = orderMapper.selectList(new LambdaQueryWrapper<Orders>()
                 .eq(Orders::getDId, D_ID)
-                .likeRight(Orders::getOStart, "2024-12-25"));
+                .likeRight(Orders::getOStart, AR_TIME));
         if (!testOrders.isEmpty()) {
             for (Orders order : testOrders) {
                 orderMapper.deleteById(order.getOId());

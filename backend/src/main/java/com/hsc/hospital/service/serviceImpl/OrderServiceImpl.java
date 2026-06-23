@@ -10,7 +10,9 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.hsc.hospital.cache.CacheEvictService;
+import com.hsc.hospital.cache.AcquireSlotResult;
 import com.hsc.hospital.cache.SlotCacheService;
+import com.hsc.hospital.cache.SlotSnapshot;
 import com.hsc.hospital.common.exception.ArrangeNotFoundException;
 import com.hsc.hospital.common.exception.DuplicateOrderException;
 import com.hsc.hospital.common.exception.OrderSaveException;
@@ -76,27 +78,25 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Orders> implement
     @Transactional(rollbackFor = Exception.class)
     public void addOrder(AddOrderRequest request, String arId) {
         Orders order = orderConvert.toPo(request);
-        int slotResult = slotCacheService.tryDecrSlot(arId);
-        if (slotResult == 0) {
+
+        AcquireSlotResult acquired = slotCacheService.acquireSlot(arId, id -> {
+            Arrange lockedArrange = arrangeMapper.selectArrangeForUpdate(id);
+            if (lockedArrange == null) {
+                throw new ArrangeNotFoundException();
+            }
+            return SlotSnapshot.from(lockedArrange);
+        });
+
+        if (!acquired.isSuccess()) {
             throw new SlotExhaustedException();
         }
 
-        Arrange arrange = arrangeMapper.selectArrangeForUpdate(arId);
+        Arrange arrange = acquired.getArrange();
         if (arrange == null) {
-            if (slotResult == 1) {
+            arrange = arrangeMapper.selectArrangeForUpdate(arId);
+            if (arrange == null) {
                 slotCacheService.incrSlot(arId);
-            }
-            throw new ArrangeNotFoundException();
-        }
-
-        if (slotResult == -1) {
-            if (arrange.getRemainingSlots() <= 0) {
-                throw new SlotExhaustedException();
-            }
-            slotCacheService.initSlot(arId, arrange.getRemainingSlots());
-            slotResult = slotCacheService.tryDecrSlot(arId);
-            if (slotResult != 1) {
-                throw new SlotExhaustedException();
+                throw new ArrangeNotFoundException();
             }
         }
 

@@ -6,6 +6,7 @@ import com.hsc.hospital.cache.CacheKeyConstants;
 import com.hsc.hospital.cache.CacheTtlConstants;
 import com.hsc.hospital.cache.HospitalCacheService;
 import com.hsc.hospital.cache.SlotCacheService;
+import com.hsc.hospital.cache.SlotLockService;
 import com.hsc.hospital.entity.convert.ArrangeConvert;
 import com.hsc.hospital.entity.dto.request.AddArrangeRequest;
 import com.hsc.hospital.entity.po.Arrange;
@@ -31,6 +32,7 @@ public class ArrangeServiceImpl extends ServiceImpl<ArrangeMapper, Arrange> impl
     private final DoctorUserMapper doctorUserMapper;
     private final HospitalCacheService hospitalCacheService;
     private final SlotCacheService slotCacheService;
+    private final SlotLockService slotLockService;
     private final CacheEvictService cacheEvictService;
     private final ArrangeConvert arrangeConvert;
 
@@ -68,7 +70,12 @@ public class ArrangeServiceImpl extends ServiceImpl<ArrangeMapper, Arrange> impl
         boolean saved = this.save(arrange);
         if (saved) {
             int remaining = resolveRemainingSlots(arrange);
-            slotCacheService.initSlot(arrange.getArId(), remaining);
+            long ttl = SlotCacheService.calcTtlSeconds(arrange.getArTime());
+            if (ttl > 0) {
+                slotCacheService.initSlotWithTtl(arrange.getArId(), remaining, ttl);
+            } else {
+                slotCacheService.initSlot(arrange.getArId(), remaining);
+            }
             evictArrangeCache(arrange);
         }
         return saved;
@@ -83,6 +90,7 @@ public class ArrangeServiceImpl extends ServiceImpl<ArrangeMapper, Arrange> impl
         boolean removed = this.removeById(arId);
         if (removed) {
             slotCacheService.deleteSlot(arId);
+            slotLockService.deleteLock(arId);
             evictArrangeCache(existArrange);
         }
         return removed;

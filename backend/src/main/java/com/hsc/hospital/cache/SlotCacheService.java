@@ -1,5 +1,7 @@
 package com.hsc.hospital.cache;
 
+import com.hsc.hospital.common.exception.OperationFailedException;
+import com.hsc.hospital.entity.po.Arrange;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ClassPathResource;
@@ -10,6 +12,9 @@ import org.springframework.util.StreamUtils;
 
 import javax.annotation.PostConstruct;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collections;
 
 @Slf4j
@@ -18,6 +23,7 @@ import java.util.Collections;
 public class SlotCacheService {
 
     private final StringRedisTemplate stringRedisTemplate;
+    private final SlotLockService slotLockService;
 
     private DefaultRedisScript<Long> slotDecrScript;
 
@@ -39,6 +45,78 @@ public class SlotCacheService {
             stringRedisTemplate.opsForValue().set(CacheKeyConstants.slot(arId), String.valueOf(remaining));
         } catch (Exception e) {
             log.warn("Redis initSlot failed. arId={}", arId, e);
+        }
+    }
+
+    public void initSlotWithTtl(String arId, int remaining, long ttlSeconds) {
+        if (ttlSeconds <= 0) {
+            return;
+        }
+        try {
+            stringRedisTemplate.opsForValue().set(
+                    CacheKeyConstants.slot(arId),
+                    String.valueOf(remaining),
+                    Duration.ofSeconds(ttlSeconds)
+            );
+        } catch (Exception e) {
+            log.warn("Redis initSlotWithTtl failed. arId={}", arId, e);
+        }
+    }
+
+    public boolean setSlotIfAbsentWithTtl(String arId, int remaining, long ttlSeconds) {
+        if (ttlSeconds <= 0) {
+            return false;
+        }
+        try {
+            Boolean created = stringRedisTemplate.opsForValue().setIfAbsent(
+                    CacheKeyConstants.slot(arId),
+                    String.valueOf(remaining),
+                    Duration.ofSeconds(ttlSeconds)
+            );
+            return Boolean.TRUE.equals(created);
+        } catch (Exception e) {
+            log.warn("Redis setSlotIfAbsentWithTtl failed. arId={}", arId, e);
+            return false;
+        }
+    }
+
+    public static long calcTtlSeconds(String arTime) {
+        LocalDateTime deadline = LocalDate.parse(arTime).atTime(23, 59, 59);
+        return Duration.between(LocalDateTime.now(), deadline).getSeconds();
+    }
+
+    /**
+     * 缓存双检 + tryLock 懒加载号源并原子扣减。
+     *
+     * @return slotResult 1=扣减成功, 0=号源不足；arrange 仅在锁内加载 DB 时不为 null
+     */
+    public AcquireSlotResult acquireSlot(String arId, SlotLoader loader) {
+        int slotResult = tryDecrSlot(arId);
+        if (slotResult != -1) {
+            return new AcquireSlotResult(slotResult, null);
+        }
+
+        if (!slotLockService.tryLock(arId)) {
+            throw new OperationFailedException("系统繁忙，请稍后重试");
+        }
+        try {
+            slotResult = tryDecrSlot(arId);
+            if (slotResult != -1) {
+                return new AcquireSlotResult(slotResult, null);
+            }
+
+            SlotSnapshot snapshot = loader.load(arId);
+            Arrange arrange = snapshot.getArrange();
+            long ttl = calcTtlSeconds(snapshot.getArTime());
+            if (ttl <= 0 || snapshot.getRemaining() <= 0) {
+                return new AcquireSlotResult(0, arrange);
+            }
+
+            setSlotIfAbsentWithTtl(arId, snapshot.getRemaining(), ttl);
+            slotResult = tryDecrSlot(arId);
+            return new AcquireSlotResult(slotResult, arrange);
+        } finally {
+            slotLockService.unlock(arId);
         }
     }
 

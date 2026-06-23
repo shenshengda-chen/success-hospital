@@ -26,4 +26,8 @@ public final class CacheKeyConstants {
     public static String slot(String arId) {
         return PREFIX + "slot:" + arId;
     }
+
+    public static String slotLock(String arId) {
+        return PREFIX + "lock:slot:" + arId;
+    }
 }
