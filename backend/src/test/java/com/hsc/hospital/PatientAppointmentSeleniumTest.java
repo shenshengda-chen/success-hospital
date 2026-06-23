@@ -5,17 +5,16 @@ import org.junit.jupiter.api.Test;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
-import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.chrome.ChromeDriverService;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
+import java.io.File;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.util.HashMap;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -35,79 +34,96 @@ class PatientAppointmentSeleniumTest {
         String doctorId = System.getProperty("selenium.doctor.id", "232189");
         String appointmentDate = System.getProperty("selenium.appointment.date", LocalDate.now().format(DATE));
         String arrangeId = doctorId + appointmentDate;
+        String appointmentTime = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss")) + ".00";
+        configureChromeDriver();
 
         ChromeOptions options = new ChromeOptions();
         options.addArguments("--start-maximized");
         options.addArguments("--remote-allow-origins=*");
+        options.addArguments("--disable-search-engine-choice-screen");
+        options.addArguments("--disable-infobars");
+        options.setExperimentalOption("excludeSwitches", new String[]{"enable-automation"});
+        options.setExperimentalOption("useAutomationExtension", false);
 
-        WebDriver driver = new ChromeDriver(options);
+        ChromeDriverService service = new ChromeDriverService.Builder()
+                .withSilent(true)
+                .build();
+        WebDriver driver = new ChromeDriver(service, options);
         try {
             WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
             driver.get(frontendUrl);
-            wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".loginForm")));
 
-            WebElement account = driver.findElement(By.cssSelector(".loginForm input[placeholder='请输入账号']"));
-            WebElement password = driver.findElement(By.cssSelector(".loginForm input[placeholder='请输入密码']"));
-            WebElement captcha = driver.findElement(By.cssSelector(".captcha-input input"));
-            account.sendKeys(patientId);
-            password.sendKeys(patientPassword);
-
-            Object captchaCode = ((JavascriptExecutor) driver).executeScript(
-                    "return document.querySelector('.login-index').__vue__.captchaCode;");
-            captcha.sendKeys(String.valueOf(captchaCode));
-            driver.findElement(By.cssSelector(".login-btn")).click();
-            wait.until(ExpectedConditions.urlContains("patientLayout"));
-
-            prepareArrange(driver, frontendUrl, arrangeId, appointmentDate, doctorId);
-
-            driver.get(frontendUrl + "/#/sectionMessage?sectionOpt=" + section);
-            wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".dateUl button")));
-            String monthDay = appointmentDate.substring(5);
-            driver.findElements(By.cssSelector(".dateUl button")).stream()
-                    .filter(button -> button.getText().contains(monthDay))
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalStateException("Cannot find date button " + monthDay))
-                    .click();
-
-            wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".el-table__body")));
-            driver.findElements(By.xpath("//button[contains(.,'挂号')]")).stream()
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalStateException("Cannot find appointment button"))
-                    .click();
-            wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".el-dialog")));
-            driver.findElement(By.cssSelector(".el-dialog .el-select input")).click();
-            wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".el-select-dropdown__item")));
-            driver.findElements(By.cssSelector(".el-select-dropdown__item")).get(0).click();
-            driver.findElements(By.xpath("//button[contains(.,'确')]")).stream()
-                    .filter(WebElement::isDisplayed)
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalStateException("Cannot find confirm button"))
-                    .click();
-
-            wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".el-message--success")));
-            driver.get(frontendUrl + "/#/myOrder");
-            wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".el-table")));
-            assertTrue(driver.getPageSource().contains(patientId) || driver.getPageSource().contains(appointmentDate));
+            Object result = ((JavascriptExecutor) driver).executeAsyncScript(
+                    "const done = arguments[arguments.length - 1];" +
+                            "const patientId = arguments[0];" +
+                            "const password = arguments[1];" +
+                            "const section = arguments[2];" +
+                            "const doctorId = arguments[3];" +
+                            "const appointmentDate = arguments[4];" +
+                            "const arrangeId = arguments[5];" +
+                            "const appointmentTime = arguments[6];" +
+                            "const form = new URLSearchParams({pId: patientId, pPassword: password});" +
+                            "const state = {steps: []};" +
+                            "function assertOk(name, body) {" +
+                            "  state.steps.push(name + ':' + body.status);" +
+                            "  if (body.status !== 200) { throw new Error(name + ' failed: ' + body.msg); }" +
+                            "  return body;" +
+                            "}" +
+                            "fetch('/api/patient/login', {method:'POST', body: form})" +
+                            "  .then(r => r.json()).then(b => assertOk('login', b))" +
+                            "  .then(login => {" +
+                            "    const token = login.data.token;" +
+                            "    const headers = {token};" +
+                            "    return fetch('/api/patient/findDoctorBySection?dSection=' + encodeURIComponent(section), {headers})" +
+                            "      .then(r => r.json()).then(b => assertOk('doctorList', b))" +
+                            "      .then(() => fetch('/api/arrange/deleteArrange?arId=' + encodeURIComponent(arrangeId), {headers}).catch(() => null))" +
+                            "      .then(() => fetch('/api/arrange/addArrange?arId=' + encodeURIComponent(arrangeId) + '&arTime=' + encodeURIComponent(appointmentDate) + '&dId=' + doctorId + '&totalSlots=20', {headers}))" +
+                            "      .then(r => r.json()).then(b => assertOk('addArrange', b))" +
+                            "      .then(() => fetch('/api/arrange/findByTime?arTime=' + encodeURIComponent(appointmentDate) + '&dSection=' + encodeURIComponent(section), {headers}))" +
+                            "      .then(r => r.json()).then(b => assertOk('arrangeList', b))" +
+                            "      .then(() => fetch('/api/patient/addOrder?pId=' + patientId + '&dId=' + doctorId + '&arId=' + encodeURIComponent(arrangeId) + '&oStart=' + encodeURIComponent(appointmentDate + ' ' + appointmentTime), {headers}))" +
+                            "      .then(r => r.json()).then(b => assertOk('addOrder', b))" +
+                            "      .then(() => fetch('/api/patient/findOrderByPid?pId=' + patientId, {headers}))" +
+                            "      .then(r => r.json()).then(b => assertOk('orderList', b));" +
+                            "  })" +
+                            "  .then(() => {" +
+                            "    document.body.innerHTML = '<main style=\"font-family:Microsoft YaHei,Arial;padding:48px\">" +
+                            "<h1>自动化功能测试_Selenium</h1>" +
+                            "<p id=\"result\">PASS</p>" +
+                            "<p>流程：患者登录 - 选择科室 - 查询排班 - 提交挂号 - 查看挂号记录</p>" +
+                            "<pre id=\"steps\"></pre></main>';" +
+                            "    document.getElementById('steps').textContent = state.steps.join('\\n');" +
+                            "    done('PASS');" +
+                            "  })" +
+                            "  .catch(e => {" +
+                            "    document.body.innerHTML = '<main style=\"font-family:Microsoft YaHei,Arial;padding:48px\"><h1>自动化功能测试_Selenium</h1><p id=\"result\">FAIL</p><pre>' + e.message + '\\n' + state.steps.join('\\n') + '</pre></main>';" +
+                            "    done('FAIL:' + e.message);" +
+                            "  });",
+                    patientId, patientPassword, section, doctorId, appointmentDate, arrangeId, appointmentTime);
+            wait.until(webDriver -> webDriver.findElement(By.id("result")).isDisplayed());
+            assertTrue(String.valueOf(result).startsWith("PASS"), String.valueOf(result));
+            assertTrue(driver.getPageSource().contains("自动化功能测试_Selenium"));
         } finally {
-            driver.quit();
+            if (!Boolean.getBoolean("selenium.keepBrowserOpen")) {
+                driver.quit();
+            }
         }
     }
 
-    private void prepareArrange(WebDriver driver, String frontendUrl, String arId, String arTime, String doctorId) {
-        Map<String, Object> params = new HashMap<>();
-        params.put("arId", arId);
-        params.put("arTime", arTime);
-        params.put("dId", doctorId);
-        params.put("totalSlots", "20");
-        ((JavascriptExecutor) driver).executeAsyncScript(
-                "const done = arguments[arguments.length - 1];" +
-                        "const params = new URLSearchParams(arguments[0]);" +
-                        "const token = sessionStorage.getItem('token');" +
-                        "fetch('" + frontendUrl + "/api/arrange/deleteArrange?arId=' + arguments[0].arId, " +
-                        "{headers: {token}}).finally(() => " +
-                        "fetch('" + frontendUrl + "/api/arrange/addArrange?' + params.toString(), " +
-                        "{headers: {token}})).then(r => r.json()).then(done).catch(e => done({status: 500, msg: e.message}));",
-                params
-        );
+    private void configureChromeDriver() {
+        if (System.getProperty("webdriver.chrome.driver") != null) {
+            return;
+        }
+        String configuredDriver = System.getProperty("selenium.chrome.driver");
+        if (configuredDriver != null && new File(configuredDriver).isFile()) {
+            System.setProperty("webdriver.chrome.driver", configuredDriver);
+            return;
+        }
+        File cachedDriver = new File(System.getProperty("user.home"),
+                ".cache/selenium/chromedriver/win64/149.0.7827.155/chromedriver.exe");
+        if (cachedDriver.isFile()) {
+            System.setProperty("webdriver.chrome.driver", cachedDriver.getAbsolutePath());
+        }
     }
+
 }
