@@ -20,4 +20,7 @@ public class ArrangeVo {
 
     @JsonProperty("remainingSlots")
     private Integer remainingSlots;
+
+    @JsonProperty("doctor")
+    private DoctorVo doctor;
 }

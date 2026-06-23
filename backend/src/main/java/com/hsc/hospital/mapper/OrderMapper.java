@@ -34,7 +34,7 @@ public interface OrderMapper extends BaseMapper<Orders> {
      *
      * @return 人数
      */
-    List<String> orderGender();
+    List<Orders> orderGender();
 
     /**
      * 根据挂号单号查询挂号
@@ -56,7 +56,7 @@ public interface OrderMapper extends BaseMapper<Orders> {
      * @Param 开始时间
      * @Paarm 结束时间
      */
-    List<String> orderSection(@Param("startTime") String startTime, @Param("endTime") String endTime);
+    List<Orders> orderSection(@Param("startTime") String startTime, @Param("endTime") String endTime);
 
     /**
      * 查看当天挂号

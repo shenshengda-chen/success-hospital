@@ -1,38 +1,19 @@
-HELP.md
-target/
-!.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target
-/.mvn/
+# Backend
+backend/target/
+backend/.mvn/
 
-### STS ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
+# Frontend
+fronted/node_modules/
+fronted/dist/
 
-### IntelliJ IDEA ###
-.idea
-*.iws
+# IDE & build artifacts
+.idea/
 *.iml
-*.ipr
+target/
 *.log
 *.jar
 *.tar
 
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
-
-
-### VS Code ###
-.vscode/
+# OS
+.DS_Store
+Thumbs.db

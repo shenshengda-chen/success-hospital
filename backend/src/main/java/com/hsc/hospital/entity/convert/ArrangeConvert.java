@@ -3,6 +3,7 @@ package com.hsc.hospital.entity.convert;
 import com.hsc.hospital.entity.dto.request.AddArrangeRequest;
 import com.hsc.hospital.entity.po.Arrange;
 import com.hsc.hospital.entity.vo.ArrangeVo;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
@@ -10,7 +11,10 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Component
+@RequiredArgsConstructor
 public class ArrangeConvert {
+
+    private final DoctorConvert doctorConvert;
 
     public ArrangeVo toVo(Arrange arrange) {
         if (arrange == null) {
@@ -22,6 +26,9 @@ public class ArrangeConvert {
         vo.setDId(arrange.getDId());
         vo.setTotalSlots(arrange.getTotalSlots());
         vo.setRemainingSlots(arrange.getRemainingSlots());
+        if (arrange.getDoctor() != null) {
+            vo.setDoctor(doctorConvert.toVo(arrange.getDoctor()));
+        }
         return vo;
     }
 

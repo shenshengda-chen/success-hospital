@@ -225,8 +225,8 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Orders> implement
         return orderMapper.orderPeopleByDid(oStart, dId);
     }
 
-    public List<String> countOrderGender() {
-        return orderMapper.orderGender();
+    public List<OrderVo> countOrderGender() {
+        return orderConvert.toVoList(orderMapper.orderGender());
     }
 
     public Boolean updateOrderByAdd(UpdateOrderRequest request) {
@@ -261,11 +261,11 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Orders> implement
     }
 
     @Override
-    public List<String> countOrderSection() {
+    public List<OrderVo> countOrderSection() {
         LocalDate beginDate = LocalDate.now().minusDays(20);
         String startTime = beginDate.format(DateTimeFormatter.ofPattern(DatePattern.NORM_DATE_PATTERN));
         String endTime = DateUtil.now();
 
-        return this.orderMapper.orderSection(startTime, endTime);
+        return orderConvert.toVoList(this.orderMapper.orderSection(startTime, endTime));
     }
 }

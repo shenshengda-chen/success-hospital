@@ -3,6 +3,7 @@ package com.hsc.hospital.controller;
 import cn.hutool.core.date.DateUtil;
 import com.hsc.hospital.entity.dto.request.UpdateOrderRequest;
 import com.hsc.hospital.entity.vo.OrderArrangeVo;
+import com.hsc.hospital.entity.vo.OrderVo;
 import com.hsc.hospital.entity.vo.OrdersPageVo;
 import com.hsc.hospital.service.OrderService;
 import com.hsc.hospital.common.R;
@@ -116,7 +117,7 @@ public class OrderController {
      * @return 人数
      */
     @RequestMapping("orderGender")
-    public R<List<String>> countOrderGender() {
+    public R<List<OrderVo>> countOrderGender() {
         return R.ok(orderService.countOrderGender());
     }
 
@@ -167,7 +168,7 @@ public class OrderController {
      * @return 人数
      */
     @RequestMapping("orderSection")
-    public R<List<String>> countOrderSection() {
+    public R<List<OrderVo>> countOrderSection() {
         return R.ok(orderService.countOrderSection());
     }
 }
