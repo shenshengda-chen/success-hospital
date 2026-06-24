@@ -86,9 +86,7 @@ public class DoctorUserServiceImpl extends ServiceImpl<DoctorUserMapper, Doctor>
     public Boolean addDoctor(AddDoctorRequest request) {
         Doctor doctor = doctorConvert.toPo(request);
 
-        Doctor existDoctor = lambdaQuery()
-                .eq(Doctor::getDId, doctor.getDId())
-                .one();
+        Doctor existDoctor = this.getById(doctor.getDId());
         if (BooleanUtils.isFalse(existDoctor == null)) {
             return Boolean.FALSE;
         }

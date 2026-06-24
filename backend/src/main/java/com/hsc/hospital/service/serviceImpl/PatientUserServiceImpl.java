@@ -97,8 +97,7 @@ public class PatientUserServiceImpl extends ServiceImpl<PatientUserMapper, Patie
     public Boolean addPatient(AddPatientRequest request) {
         Patient patient = patientConvert.toPo(request);
 
-        Patient existPatient = lambdaQuery().eq(Patient::getPId, patient.getPId()).one();
-
+        Patient existPatient = this.getById(patient.getPId());
         if (existPatient != null) {
             return null;
         }
