@@ -9,7 +9,7 @@ import lombok.Data;
 @TableName("patient_user")
 public class Patient {
   @TableId(value = "p_id")
-  private int pId;
+  private Integer pId;
 
   @TableField("p_password")
   private String pPassword;

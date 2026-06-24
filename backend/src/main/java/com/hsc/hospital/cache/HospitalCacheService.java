@@ -29,7 +29,7 @@ public class HospitalCacheService {
   public <T> List<T> getList(String key, Class<T> elementType) {
     Object value = redisTemplate.opsForValue().get(key);
     if (value == null) {
-      return java.util.Collections.emptyList();
+      return null;
     }
     return JSONArray.parseArray(String.valueOf(value), elementType);
   }

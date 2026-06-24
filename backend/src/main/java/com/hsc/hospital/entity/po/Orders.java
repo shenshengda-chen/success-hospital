@@ -10,10 +10,10 @@ import lombok.Data;
 public class Orders {
 
   @TableId(value = "o_id")
-  private int oId;
+  private Integer oId;
 
-  private int pId;
-  private int dId;
+  private Integer pId;
+  private Integer dId;
   private String oRecord;
   private String oStart;
   private String oEnd;

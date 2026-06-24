@@ -8,11 +8,11 @@ import lombok.Data;
 @TableName("drug")
 public class Drug {
   @TableId(value = "dr_id")
-  private int drId;
+  private Integer drId;
 
   private String drName;
   private double drPrice;
-  private int drNumber;
+  private Integer drNumber;
   private String drUnit;
   private String drPublisher;
 }
