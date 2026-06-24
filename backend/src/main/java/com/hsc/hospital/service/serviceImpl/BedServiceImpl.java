@@ -72,7 +72,11 @@ public class BedServiceImpl extends ServiceImpl<BedMapper, Bed> implements BedSe
     Bed bed = bedConvert.toPo(request);
     Bed existBed = this.getById(bed.getBId());
 
-    if (existBed != null && existBed.getBState().equals(1)) {
+    if (existBed == null) {
+      return false;
+    }
+
+    if (existBed.getBState().equals(1)) {
       return false;
     }
 
