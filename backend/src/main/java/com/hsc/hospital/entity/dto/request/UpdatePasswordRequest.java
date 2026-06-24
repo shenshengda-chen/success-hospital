@@ -6,12 +6,12 @@ import lombok.Data;
 @Data
 public class UpdatePasswordRequest {
 
-    @JsonProperty("id")
-    private Integer id;
+  @JsonProperty("id")
+  private Integer id;
 
-    @JsonProperty("oldPassword")
-    private String oldPassword;
+  @JsonProperty("oldPassword")
+  private String oldPassword;
 
-    @JsonProperty("newPassword")
-    private String newPassword;
+  @JsonProperty("newPassword")
+  private String newPassword;
 }

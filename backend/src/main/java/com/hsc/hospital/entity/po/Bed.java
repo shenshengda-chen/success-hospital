@@ -8,15 +8,14 @@ import lombok.Data;
 @Data
 @TableName("bed")
 public class Bed {
-    @TableId(value = "b_id")
-    private Integer bId;
+  @TableId(value = "b_id")
+  private Integer bId;
 
-    private Integer pId;
-    private Integer dId;
-    private Integer bState;
-    private String bStart;
-    private String bReason;
+  private Integer pId;
+  private Integer dId;
+  private Integer bState;
+  private String bStart;
+  private String bReason;
 
-    @Version
-    private Integer version;
+  @Version private Integer version;
 }

@@ -7,12 +7,12 @@ import lombok.Data;
 @Data
 @TableName("drug")
 public class Drug {
-    @TableId(value = "dr_id")
-    private int drId;
+  @TableId(value = "dr_id")
+  private int drId;
 
-    private String drName;
-    private double drPrice;
-    private int drNumber;
-    private String drUnit;
-    private String drPublisher;
+  private String drName;
+  private double drPrice;
+  private int drNumber;
+  private String drUnit;
+  private String drPublisher;
 }

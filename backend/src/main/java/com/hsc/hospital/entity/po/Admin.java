@@ -7,13 +7,13 @@ import lombok.Data;
 @Data
 @TableName("admin_user")
 public class Admin {
-    @TableId(value = "a_id")
-    private Integer aId;
+  @TableId(value = "a_id")
+  private Integer aId;
 
-    private String aPassword;
-    private String aName;
-    private String aGender;
-    private String aCard;
-    private String aEmail;
-    private String aPhone;
+  private String aPassword;
+  private String aName;
+  private String aGender;
+  private String aCard;
+  private String aEmail;
+  private String aPhone;
 }

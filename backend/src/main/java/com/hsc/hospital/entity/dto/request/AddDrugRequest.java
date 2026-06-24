@@ -6,21 +6,21 @@ import lombok.Data;
 @Data
 public class AddDrugRequest {
 
-    @JsonProperty("drId")
-    private Integer drId;
+  @JsonProperty("drId")
+  private Integer drId;
 
-    @JsonProperty("drName")
-    private String drName;
+  @JsonProperty("drName")
+  private String drName;
 
-    @JsonProperty("drPrice")
-    private Double drPrice;
+  @JsonProperty("drPrice")
+  private Double drPrice;
 
-    @JsonProperty("drNumber")
-    private Integer drNumber;
+  @JsonProperty("drNumber")
+  private Integer drNumber;
 
-    @JsonProperty("drUnit")
-    private String drUnit;
+  @JsonProperty("drUnit")
+  private String drUnit;
 
-    @JsonProperty("drPublisher")
-    private String drPublisher;
+  @JsonProperty("drPublisher")
+  private String drPublisher;
 }

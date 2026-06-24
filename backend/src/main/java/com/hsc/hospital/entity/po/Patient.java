@@ -8,18 +8,18 @@ import lombok.Data;
 @Data
 @TableName("patient_user")
 public class Patient {
-    @TableId(value = "p_id")
-    private int pId;
+  @TableId(value = "p_id")
+  private int pId;
 
-    @TableField("p_password")
-    private String pPassword;
+  @TableField("p_password")
+  private String pPassword;
 
-    private String pName;
-    private String pGender;
-    private String pCard;
-    private String pEmail;
-    private String pPhone;
-    private Integer pState;
-    private String pBirthday;
-    private Integer pAge;
+  private String pName;
+  private String pGender;
+  private String pCard;
+  private String pEmail;
+  private String pPhone;
+  private Integer pState;
+  private String pBirthday;
+  private Integer pAge;
 }

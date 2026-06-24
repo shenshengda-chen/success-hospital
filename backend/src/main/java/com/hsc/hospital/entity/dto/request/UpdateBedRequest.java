@@ -6,21 +6,21 @@ import lombok.Data;
 @Data
 public class UpdateBedRequest {
 
-    @JsonProperty("bId")
-    private Integer bId;
+  @JsonProperty("bId")
+  private Integer bId;
 
-    @JsonProperty("pId")
-    private Integer pId;
+  @JsonProperty("pId")
+  private Integer pId;
 
-    @JsonProperty("dId")
-    private Integer dId;
+  @JsonProperty("dId")
+  private Integer dId;
 
-    @JsonProperty("bState")
-    private Integer bState;
+  @JsonProperty("bState")
+  private Integer bState;
 
-    @JsonProperty("bStart")
-    private String bStart;
+  @JsonProperty("bStart")
+  private String bStart;
 
-    @JsonProperty("bReason")
-    private String bReason;
+  @JsonProperty("bReason")
+  private String bReason;
 }

@@ -4,15 +4,14 @@ import org.springframework.data.redis.connection.RedisConnectionFactory;
 
 public final class RedisTestSupport {
 
-    private RedisTestSupport() {
-    }
+  private RedisTestSupport() {}
 
-    public static boolean isRedisAvailable(RedisConnectionFactory connectionFactory) {
-        try {
-            connectionFactory.getConnection().ping();
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
+  public static boolean isRedisAvailable(RedisConnectionFactory connectionFactory) {
+    try {
+      connectionFactory.getConnection().ping();
+      return true;
+    } catch (Exception e) {
+      return false;
     }
+  }
 }

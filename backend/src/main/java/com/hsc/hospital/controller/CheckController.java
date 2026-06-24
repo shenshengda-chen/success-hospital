@@ -1,17 +1,16 @@
 package com.hsc.hospital.controller;
 
+import com.hsc.hospital.common.R;
 import com.hsc.hospital.entity.dto.request.AddCheckRequest;
 import com.hsc.hospital.entity.dto.request.UpdateCheckRequest;
 import com.hsc.hospital.entity.vo.CheckVo;
 import com.hsc.hospital.entity.vo.ChecksPageVo;
 import com.hsc.hospital.service.CheckService;
-import com.hsc.hospital.common.R;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
 
 // 检查项目 控制层
 @RestController
@@ -19,80 +18,78 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class CheckController {
 
-    private final CheckService checkService;
+  private final CheckService checkService;
 
-    /**
-     * 查询检查项目 分页
-     *
-     * @param pageNum  分页页面
-     * @param pageSize 分页大小
-     * @param query    查询条件
-     * @return 检查项目
-     */
-    @RequestMapping("findAllChecks")
-    public R<ChecksPageVo> findChecksPage(
-            @RequestParam(value = "pageNumber") Integer pageNum,
-            @RequestParam(value = "size") Integer pageSize,
-            @RequestParam(value = "query") String query
+  /**
+   * 查询检查项目 分页
+   *
+   * @param pageNum 分页页面
+   * @param pageSize 分页大小
+   * @param query 查询条件
+   * @return 检查项目
+   */
+  @RequestMapping("findAllChecks")
+  public R<ChecksPageVo> findChecksPage(
+      @RequestParam(value = "pageNumber") Integer pageNum,
+      @RequestParam(value = "size") Integer pageSize,
+      @RequestParam(value = "query") String query) {
 
-    ) {
-        return R.ok(checkService.findChecksPage(pageNum, pageSize, query));
+    return R.ok(checkService.findChecksPage(pageNum, pageSize, query));
+  }
+
+  /**
+   * 通过id查询检查项目
+   *
+   * @param chId 检查项目id
+   * @return 检查项目
+   */
+  @RequestMapping("findCheck")
+  public R<CheckVo> findCheck(Integer chId) {
+    return R.ok(checkService.findCheck(chId));
+  }
+
+  /**
+   * 添加检查项目
+   *
+   * @param request 检查项目
+   * @return 结果
+   */
+  @RequestMapping("addCheck")
+  public R<Boolean> addCheck(AddCheckRequest request) {
+    if (BooleanUtils.isTrue(checkService.addCheck(request))) {
+      return R.ok("增加检查项成功");
     }
 
-    /**
-     * 通过id查询检查项目
-     *
-     * @param chId 检查项目id
-     * @return 检查项目
-     */
-    @RequestMapping("findCheck")
-    public R<CheckVo> findCheck(Integer chId) {
-        return R.ok(checkService.findCheck(chId));
+    return R.error("增加检查项失败！账号或已被占用");
+  }
+
+  /**
+   * 更新检查项目
+   *
+   * @param request 检查项目信息
+   * @return 结果
+   */
+  @RequestMapping("modifyCheck")
+  public R<Boolean> updateCheck(UpdateCheckRequest request) {
+    if (BooleanUtils.isTrue(checkService.updateChecks(request))) {
+      return R.ok("修改检查项目成功");
     }
 
-    /**
-     * 添加检查项目
-     *
-     * @param request 检查项目
-     * @return 结果
-     */
-    @RequestMapping("addCheck")
-    public R<Boolean> addCheck(AddCheckRequest request) {
-        if (BooleanUtils.isTrue(checkService.addCheck(request))) {
-            return R.ok("增加检查项成功");
-        }
+    return R.error("修改检查项目失败");
+  }
 
-        return R.error("增加检查项失败！账号或已被占用");
+  /**
+   * 删除检查项目
+   *
+   * @param chId 检查项目id
+   * @return 结果
+   */
+  @RequestMapping("deleteCheck")
+  public R<Boolean> deleteCheck(@RequestParam(value = "chId") Integer chId) {
+    if (BooleanUtils.isTrue(checkService.deleteChecks(chId))) {
+      return R.ok("删除检查项目成功");
     }
 
-    /**
-     * 更新检查项目
-     *
-     * @param request 检查项目信息
-     * @return 结果
-     */
-    @RequestMapping("modifyCheck")
-    public R<Boolean> updateCheck(UpdateCheckRequest request) {
-        if (BooleanUtils.isTrue(checkService.updateChecks(request))) {
-            return R.ok("修改检查项目成功");
-        }
-
-        return R.error("修改检查项目失败");
-    }
-
-    /**
-     * 删除检查项目
-     *
-     * @param chId 检查项目id
-     * @return 结果
-     */
-    @RequestMapping("deleteCheck")
-    public R<Boolean> deleteCheck(@RequestParam(value = "chId") Integer chId) {
-        if (BooleanUtils.isTrue(checkService.deleteChecks(chId))) {
-            return R.ok("删除检查项目成功");
-        }
-
-        return R.error("删除检查项目失败");
-    }
-
+    return R.error("删除检查项目失败");
+  }
 }

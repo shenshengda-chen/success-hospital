@@ -6,12 +6,12 @@ import lombok.Data;
 @Data
 public class CheckVo {
 
-    @JsonProperty("chId")
-    private Integer chId;
+  @JsonProperty("chId")
+  private Integer chId;
 
-    @JsonProperty("chName")
-    private String chName;
+  @JsonProperty("chName")
+  private String chName;
 
-    @JsonProperty("chPrice")
-    private Double chPrice;
+  @JsonProperty("chPrice")
+  private Double chPrice;
 }

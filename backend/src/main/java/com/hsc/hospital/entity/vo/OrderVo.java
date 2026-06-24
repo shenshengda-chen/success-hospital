@@ -6,57 +6,57 @@ import lombok.Data;
 @Data
 public class OrderVo {
 
-    @JsonProperty("oId")
-    private Integer oId;
+  @JsonProperty("oId")
+  private Integer oId;
 
-    @JsonProperty("pId")
-    private Integer pId;
+  @JsonProperty("pId")
+  private Integer pId;
 
-    @JsonProperty("dId")
-    private Integer dId;
+  @JsonProperty("dId")
+  private Integer dId;
 
-    @JsonProperty("oRecord")
-    private String oRecord;
+  @JsonProperty("oRecord")
+  private String oRecord;
 
-    @JsonProperty("oStart")
-    private String oStart;
+  @JsonProperty("oStart")
+  private String oStart;
 
-    @JsonProperty("oEnd")
-    private String oEnd;
+  @JsonProperty("oEnd")
+  private String oEnd;
 
-    @JsonProperty("oState")
-    private Integer oState;
+  @JsonProperty("oState")
+  private Integer oState;
 
-    @JsonProperty("oDrug")
-    private String oDrug;
+  @JsonProperty("oDrug")
+  private String oDrug;
 
-    @JsonProperty("oCheck")
-    private String oCheck;
+  @JsonProperty("oCheck")
+  private String oCheck;
 
-    @JsonProperty("oTotalPrice")
-    private Double oTotalPrice;
+  @JsonProperty("oTotalPrice")
+  private Double oTotalPrice;
 
-    @JsonProperty("oPriceState")
-    private Integer oPriceState;
+  @JsonProperty("oPriceState")
+  private Integer oPriceState;
 
-    @JsonProperty("countGender")
-    private Integer countGender;
+  @JsonProperty("countGender")
+  private Integer countGender;
 
-    @JsonProperty("oAdvice")
-    private String oAdvice;
+  @JsonProperty("oAdvice")
+  private String oAdvice;
 
-    @JsonProperty("dName")
-    private String dName;
+  @JsonProperty("dName")
+  private String dName;
 
-    @JsonProperty("pName")
-    private String pName;
+  @JsonProperty("pName")
+  private String pName;
 
-    @JsonProperty("countSection")
-    private Integer countSection;
+  @JsonProperty("countSection")
+  private Integer countSection;
 
-    @JsonProperty("doctor")
-    private DoctorVo doctor;
+  @JsonProperty("doctor")
+  private DoctorVo doctor;
 
-    @JsonProperty("patient")
-    private PatientVo patient;
+  @JsonProperty("patient")
+  private PatientVo patient;
 }

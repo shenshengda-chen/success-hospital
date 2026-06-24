@@ -7,9 +7,9 @@ import lombok.Data;
 @Data
 @TableName(value = "checks")
 public class Checks {
-    @TableId(value = "ch_id")
-    private int chId;
+  @TableId(value = "ch_id")
+  private int chId;
 
-    private String chName;
-    private Double chPrice;
+  private String chName;
+  private Double chPrice;
 }

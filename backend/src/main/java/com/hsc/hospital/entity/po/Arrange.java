@@ -8,15 +8,15 @@ import lombok.Data;
 @Data
 @TableName("arrange")
 public class Arrange {
-    @TableId(value = "ar_id")
-    private String arId;
+  @TableId(value = "ar_id")
+  private String arId;
 
-    private String arTime;
-    private Integer dId;
+  private String arTime;
+  private Integer dId;
 
-    @TableField(exist = false)
-    private Doctor doctor;
+  @TableField(exist = false)
+  private Doctor doctor;
 
-    private Integer totalSlots;
-    private Integer remainingSlots;
+  private Integer totalSlots;
+  private Integer remainingSlots;
 }

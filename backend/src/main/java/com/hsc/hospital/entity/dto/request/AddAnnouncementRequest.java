@@ -6,18 +6,18 @@ import lombok.Data;
 @Data
 public class AddAnnouncementRequest {
 
-    @JsonProperty("title")
-    private String title;
+  @JsonProperty("title")
+  private String title;
 
-    @JsonProperty("content")
-    private String content;
+  @JsonProperty("content")
+  private String content;
 
-    @JsonProperty("publisherId")
-    private Integer publisherId;
+  @JsonProperty("publisherId")
+  private Integer publisherId;
 
-    @JsonProperty("publisherName")
-    private String publisherName;
+  @JsonProperty("publisherName")
+  private String publisherName;
 
-    @JsonProperty("targetType")
-    private String targetType;
+  @JsonProperty("targetType")
+  private String targetType;
 }

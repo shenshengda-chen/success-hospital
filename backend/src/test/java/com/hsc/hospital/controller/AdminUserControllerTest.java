@@ -1,4 +1,11 @@
-package com.hsc.hospital.controller;
+﻿package com.hsc.hospital.controller;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.hsc.hospital.entity.dto.request.AddDoctorRequest;
 import com.hsc.hospital.entity.dto.request.UpdateDoctorRequest;
@@ -21,171 +28,174 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-
 @ExtendWith(MockitoExtension.class)
 public class AdminUserControllerTest {
 
-    private MockMvc mockMvc;
+  private MockMvc mockMvc;
 
-    @Mock
-    private AdminUserService adminService;
+  @Mock private AdminUserService adminService;
 
-    @Mock
-    private DoctorUserService doctorUserService;
+  @Mock private DoctorUserService doctorUserService;
 
-    @Mock
-    private PatientUserService patientUserService;
+  @Mock private PatientUserService patientUserService;
 
-    @Mock
-    private OrderService orderService;
+  @Mock private OrderService orderService;
 
-    @InjectMocks
-    private AdminUserController adminUserController;
+  @InjectMocks private AdminUserController adminUserController;
 
-    @BeforeEach
-    public void setup() {
-        mockMvc = MockMvcBuilders.standaloneSetup(adminUserController).build();
-    }
+  @BeforeEach
+  public void setup() {
+    mockMvc = MockMvcBuilders.standaloneSetup(adminUserController).build();
+  }
 
-    @Test
-    public void testLogin_Success() throws Exception {
-        AdminUserVo vo = new AdminUserVo();
-        when(adminService.login(1, "pass")).thenReturn(vo);
+  @Test
+  public void testLoginSuccess() throws Exception {
+    AdminUserVo vo = new AdminUserVo();
+    when(adminService.login(1, "pass")).thenReturn(vo);
 
-        mockMvc.perform(post("/admin/login")
+    mockMvc
+        .perform(
+            post("/admin/login")
                 .param("aId", "1")
                 .param("aPassword", "pass")
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value(200));
-    }
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value(200));
+  }
 
-    @Test
-    public void testLogin_Fail() throws Exception {
-        when(adminService.login(1, "pass")).thenReturn(null);
+  @Test
+  public void testLoginFail() throws Exception {
+    when(adminService.login(1, "pass")).thenReturn(null);
 
-        mockMvc.perform(post("/admin/login")
+    mockMvc
+        .perform(
+            post("/admin/login")
                 .param("aId", "1")
                 .param("aPassword", "pass")
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value(400));
-    }
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value(400));
+  }
 
-    @Test
-    public void testFindAllDoctors() throws Exception {
-        when(doctorUserService.findDoctorPage(1, 10, "")).thenReturn(new DoctorPageVo());
+  @Test
+  public void testFindAllDoctors() throws Exception {
+    when(doctorUserService.findDoctorPage(1, 10, "")).thenReturn(new DoctorPageVo());
 
-        mockMvc.perform(get("/admin/findAllDoctors")
+    mockMvc
+        .perform(
+            get("/admin/findAllDoctors")
                 .param("pageNumber", "1")
                 .param("size", "10")
                 .param("query", ""))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value(200));
-    }
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value(200));
+  }
 
-    @Test
-    public void testFindDoctor() throws Exception {
-        when(doctorUserService.findDoctor(1)).thenReturn(new DoctorVo());
+  @Test
+  public void testFindDoctor() throws Exception {
+    when(doctorUserService.findDoctor(1)).thenReturn(new DoctorVo());
 
-        mockMvc.perform(get("/admin/findDoctor")
-                .param("dId", "1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value(200));
-    }
+    mockMvc
+        .perform(get("/admin/findDoctor").param("dId", "1"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value(200));
+  }
 
-    @Test
-    public void testAddDoctor() throws Exception {
-        when(doctorUserService.addDoctor(any(AddDoctorRequest.class))).thenReturn(true);
+  @Test
+  public void testAddDoctor() throws Exception {
+    when(doctorUserService.addDoctor(any(AddDoctorRequest.class))).thenReturn(true);
 
-        mockMvc.perform(post("/admin/addDoctor")
-                .contentType(MediaType.APPLICATION_FORM_URLENCODED))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value(200));
-    }
+    mockMvc
+        .perform(post("/admin/addDoctor").contentType(MediaType.APPLICATION_FORM_URLENCODED))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value(200));
+  }
 
-    @Test
-    public void testAddDoctor_Fail() throws Exception {
-        when(doctorUserService.addDoctor(any(AddDoctorRequest.class))).thenReturn(false);
+  @Test
+  public void testAddDoctorFail() throws Exception {
+    when(doctorUserService.addDoctor(any(AddDoctorRequest.class))).thenReturn(false);
 
-        mockMvc.perform(post("/admin/addDoctor")
-                .contentType(MediaType.APPLICATION_FORM_URLENCODED))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value(400));
-    }
+    mockMvc
+        .perform(post("/admin/addDoctor").contentType(MediaType.APPLICATION_FORM_URLENCODED))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value(400));
+  }
 
-    @Test
-    public void testDeleteDoctor() throws Exception {
-        when(doctorUserService.deleteDoctor(1)).thenReturn(true);
+  @Test
+  public void testDeleteDoctor() throws Exception {
+    when(doctorUserService.deleteDoctor(1)).thenReturn(true);
 
-        mockMvc.perform(post("/admin/deleteDoctor")
+    mockMvc
+        .perform(
+            post("/admin/deleteDoctor")
                 .param("dId", "1")
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value(200));
-    }
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value(200));
+  }
 
-    @Test
-    public void testUpdateDoctor() throws Exception {
-        when(doctorUserService.updateDoctor(any(UpdateDoctorRequest.class))).thenReturn(true);
+  @Test
+  public void testUpdateDoctor() throws Exception {
+    when(doctorUserService.updateDoctor(any(UpdateDoctorRequest.class))).thenReturn(true);
 
-        mockMvc.perform(post("/admin/modifyDoctor")
-                .contentType(MediaType.APPLICATION_FORM_URLENCODED))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value(200));
-    }
+    mockMvc
+        .perform(post("/admin/modifyDoctor").contentType(MediaType.APPLICATION_FORM_URLENCODED))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value(200));
+  }
 
-    @Test
-    public void testFindAllPatients() throws Exception {
-        when(patientUserService.findPatientPage(1, 10, "")).thenReturn(new PatientPageVo());
+  @Test
+  public void testFindAllPatients() throws Exception {
+    when(patientUserService.findPatientPage(1, 10, "")).thenReturn(new PatientPageVo());
 
-        mockMvc.perform(get("/admin/findAllPatients")
+    mockMvc
+        .perform(
+            get("/admin/findAllPatients")
                 .param("pageNumber", "1")
                 .param("size", "10")
                 .param("query", ""))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value(200));
-    }
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value(200));
+  }
 
-    @Test
-    public void testDeletePatient() throws Exception {
-        when(patientUserService.deletePatient(1)).thenReturn(true);
+  @Test
+  public void testDeletePatient() throws Exception {
+    when(patientUserService.deletePatient(1)).thenReturn(true);
 
-        mockMvc.perform(post("/admin/deletePatient")
+    mockMvc
+        .perform(
+            post("/admin/deletePatient")
                 .param("pId", "1")
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value(200));
-    }
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value(200));
+  }
 
-    @Test
-    public void testFindAllOrders() throws Exception {
-        when(orderService.findOrdersPages(1, 10, "")).thenReturn(new OrdersPageVo());
+  @Test
+  public void testFindAllOrders() throws Exception {
+    when(orderService.findOrdersPages(1, 10, "")).thenReturn(new OrdersPageVo());
 
-        mockMvc.perform(get("/admin/findAllOrders")
+    mockMvc
+        .perform(
+            get("/admin/findAllOrders")
                 .param("pageNumber", "1")
                 .param("size", "10")
                 .param("query", ""))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value(200));
-    }
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value(200));
+  }
 
-    @Test
-    public void testDeleteOrder() throws Exception {
-        when(orderService.deleteOrder(1)).thenReturn(true);
+  @Test
+  public void testDeleteOrder() throws Exception {
+    when(orderService.deleteOrder(1)).thenReturn(true);
 
-        mockMvc.perform(post("/admin/deleteOrder")
+    mockMvc
+        .perform(
+            post("/admin/deleteOrder")
                 .param("oId", "1")
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value(200));
-    }
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value(200));
+  }
 }
+

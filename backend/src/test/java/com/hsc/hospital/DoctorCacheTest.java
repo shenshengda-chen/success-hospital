@@ -1,4 +1,7 @@
-package com.hsc.hospital;
+﻿package com.hsc.hospital;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import com.hsc.hospital.cache.CacheEvictService;
 import com.hsc.hospital.cache.CacheKeyConstants;
@@ -14,25 +17,18 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-
 @SpringBootTest
 public class DoctorCacheTest {
 
   private static final String SECTION = "神经内科";
 
-  @Autowired
-  private DoctorUserService doctorUserService;
+  @Autowired private DoctorUserService doctorUserService;
 
-  @Autowired
-  private HospitalCacheService hospitalCacheService;
+  @Autowired private HospitalCacheService hospitalCacheService;
 
-  @Autowired
-  private CacheEvictService cacheEvictService;
+  @Autowired private CacheEvictService cacheEvictService;
 
-  @Autowired
-  private RedisConnectionFactory redisConnectionFactory;
+  @Autowired private RedisConnectionFactory redisConnectionFactory;
 
   @BeforeEach
   void requireRedis() {
@@ -48,17 +44,17 @@ public class DoctorCacheTest {
   }
 
   @Test
-  void findDoctorBySection_populatesCacheAndEvicts() {
+  void findDoctorBySectionPopulatesCacheAndEvicts() {
     DoctorListVo first = doctorUserService.findDoctorBySection(SECTION);
     assertNotNull(first);
 
-    DoctorListVo cached = hospitalCacheService.get(
-        CacheKeyConstants.doctorBySection(SECTION),
-        DoctorListVo.class
-    );
+    DoctorListVo cached =
+        hospitalCacheService.get(CacheKeyConstants.doctorBySection(SECTION), DoctorListVo.class);
     assertNotNull(cached);
 
     cacheEvictService.evictDoctorBySection(SECTION);
-    assertNull(hospitalCacheService.get(CacheKeyConstants.doctorBySection(SECTION), DoctorListVo.class));
+    assertNull(
+        hospitalCacheService.get(CacheKeyConstants.doctorBySection(SECTION), DoctorListVo.class));
   }
 }
+

@@ -20,46 +20,46 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class CheckServiceImpl extends ServiceImpl<CheckMapper, Checks> implements CheckService {
 
-    private final CheckConvert checkConvert;
+  private final CheckConvert checkConvert;
 
-    @Override
-    public ChecksPageVo findChecksPage(Integer pageNum, Integer pageSize, String query) {
-        Page<Checks> page = new Page<>(pageNum, pageSize);
+  @Override
+  public ChecksPageVo findChecksPage(Integer pageNum, Integer pageSize, String query) {
+    Page<Checks> page = new Page<>(pageNum, pageSize);
 
-        LambdaQueryWrapper<Checks> lambdaQuery = Wrappers.<Checks>lambdaQuery()
-                .like(Checks::getChName, query);
+    LambdaQueryWrapper<Checks> lambdaQuery =
+        Wrappers.<Checks>lambdaQuery().like(Checks::getChName, query);
 
-        IPage<Checks> iPage = this.page(page, lambdaQuery);
+    IPage<Checks> iPage = this.page(page, lambdaQuery);
 
-        ChecksPageVo pageVo = new ChecksPageVo();
-        pageVo.populatePage(iPage, checkConvert.toVoList(iPage.getRecords()));
+    ChecksPageVo pageVo = new ChecksPageVo();
+    pageVo.populatePage(iPage, checkConvert.toVoList(iPage.getRecords()));
 
-        return pageVo;
+    return pageVo;
+  }
+
+  @Override
+  public CheckVo findCheck(Integer chId) {
+    return checkConvert.toVo(this.getById(chId));
+  }
+
+  @Override
+  public Boolean addCheck(AddCheckRequest request) {
+    Checks checks = checkConvert.toPo(request);
+    Checks existChecks = this.getById(checks.getChId());
+    if (existChecks != null) {
+      return Boolean.FALSE;
     }
+    return this.save(checks);
+  }
 
-    @Override
-    public CheckVo findCheck(Integer chId) {
-        return checkConvert.toVo(this.getById(chId));
-    }
+  @Override
+  public Boolean deleteChecks(Integer chId) {
+    return this.removeById(chId);
+  }
 
-    @Override
-    public Boolean addCheck(AddCheckRequest request) {
-        Checks checks = checkConvert.toPo(request);
-        Checks existChecks = this.getById(checks.getChId());
-        if (existChecks != null) {
-            return Boolean.FALSE;
-        }
-        return this.save(checks);
-    }
-
-    @Override
-    public Boolean deleteChecks(Integer chId) {
-        return this.removeById(chId);
-    }
-
-    @Override
-    public Boolean updateChecks(UpdateCheckRequest request) {
-        Checks checks = checkConvert.toPo(request);
-        return this.updateById(checks);
-    }
+  @Override
+  public Boolean updateChecks(UpdateCheckRequest request) {
+    Checks checks = checkConvert.toPo(request);
+    return this.updateById(checks);
+  }
 }

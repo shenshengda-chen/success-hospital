@@ -6,10 +6,10 @@ import lombok.Value;
 @Value
 public class AcquireSlotResult {
 
-    int slotResult;
-    Arrange arrange;
+  int slotResult;
+  Arrange arrange;
 
-    public boolean isSuccess() {
-        return slotResult == 1;
-    }
+  public boolean isSuccess() {
+    return slotResult == 1;
+  }
 }
