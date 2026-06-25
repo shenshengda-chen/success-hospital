@@ -12,7 +12,7 @@
           </span>
         </div>
         <div class="header-right">
-          <span class="welcome-text">欢迎您，<b>{{ userName }}</b> 先生/女士</span>
+          <span class="welcome-text">欢迎您，<b>{{ userName }}</b> {{ title }}</span>
           <el-dropdown v-if="roles.length > 1" @command="handleRoleSwitch" style="margin-left: 15px; margin-right: 10px;">
             <el-button type="warning" size="mini" round>
               切换身份 <i class="el-icon-arrow-down el-icon--right"></i>
@@ -77,6 +77,7 @@ import {
     getActivePath,
     setActivePath,
 } from "@/utils/storage.js";
+import request from "@/utils/request.js";
 export default {
     name: "Patient",
     data() {
@@ -84,6 +85,7 @@ export default {
             userName: "",
             activePath: "",
             roles: [],
+            title: "",
         };
     },
     methods: {
@@ -137,6 +139,22 @@ export default {
         let decoded = this.tokenDecode(getToken());
         this.userName = decoded.pName || decoded.dName || decoded.aName;
         this.roles = (decoded.roles || "").split(",").filter(r => r);
+        
+        // 根据角色获取性别称呼
+        if (decoded.pId && this.roles.includes("患者")) {
+            request.get("doctor/findPatientById", { params: { pId: decoded.pId } }).then(res => {
+                if (res.data && res.data.status === 200 && res.data.data) {
+                    if (res.data.data.pGender === "男") {
+                        this.title = "先生";
+                    } else if (res.data.data.pGender === "女") {
+                        this.title = "女士";
+                    }
+                }
+            }).catch(() => {});
+        } else {
+            // 如果是医生或者管理员（没有写特定的API去获取他们的性别），默认保持为空或原样
+            this.title = "";
+        }
     },
 };
 </script>
@@ -581,3 +599,4 @@ export default {
     }
 }
 </style>
+
